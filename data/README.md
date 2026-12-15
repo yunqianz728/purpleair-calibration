@@ -43,6 +43,14 @@ of the manuscript and SI Section S1 give every step; in short:
 Mean raw bias, sensor minus station, is **5.22 °C** over the whole dataset (standard deviation
 2.79 °C). Sensor readings range from −21.7 to 57.8 °C.
 
+## Known issue
+
+One pair does not meet the elevation criterion. Sensor 151686 in Seward, Alaska (60.1°N) lies
+north of the SRTM coverage, and its elevation is recorded as 0 m (`elevation_sensor` = 0,
+`delta_elev` = −4.1). The USGS Elevation Point Query Service gives about 39 m at this site, about
+35 m above the paired station (702770-26438, `elevation_station` = 4.1 m) and beyond the 20 m
+criterion. The sensor contributes 18,563 rows (2.4%). The file keeps the values used in the paper.
+
 ## What changed from the dataset of releases 2.1.0 and 2.1.1
 
 - **Reference times.** In the earlier file the station temperature on a row was the HadISD
