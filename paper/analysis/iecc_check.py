@@ -10,30 +10,35 @@ The map: https://basc.pnnl.gov/sites/default/files/ClimateZoneDataFiles.zip (Cli
 polygons with fields IECC21 and Moisture21). It is not redistributed here; pass its path.
 
 Output: <PA_OUT>/iecc_check.json and iecc_by_sensor.csv
-Usage : PA_OUT=paper/results_wide python3 paper/analysis/iecc_check.py <path/to/ClimateZones.shp>
+Usage : PA_OUT=paper/results python3 paper/analysis/iecc_check.py <path/to/ClimateZones.shp>
+        (or, in place of the map, an iecc_by_sensor.csv written by an earlier run)
 """
 import json, os, sys
 import geopandas as gpd, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results_wide')
+OUT = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')
 PARQUET = os.environ.get('PA_PARQUET') or os.path.join(HERE, 'train.parquet')
 
 
 def main(shp):
-    g = gpd.read_file(shp)[['State', 'Country', 'IECC21', 'Moisture21', 'geometry']]   # 'Country' holds the county
     zone = pd.read_parquet(PARQUET, columns=['sensor_id', 'MainGroup']).groupby('sensor_id').MainGroup.first()
     pts = pd.read_csv(os.path.join(OUT, 'lcz_points.csv'))
     s = pts[pts.kind == 'sensor'].assign(sensor_id=lambda d: d.id.astype(int))
-    gs = gpd.GeoDataFrame(s, geometry=gpd.points_from_xy(s.lon, s.lat), crs='EPSG:4326').to_crs(g.crs)
-    j = gpd.sjoin(gs, g, how='left', predicate='within')[['sensor_id', 'State', 'Country', 'IECC21', 'Moisture21']]
+    if shp.endswith('.csv'):     # an iecc_by_sensor.csv from an earlier run: a sensor's county zone depends on its location only
+        j = pd.read_csv(shp).rename(columns={'county': 'Country'})[['sensor_id', 'State', 'Country', 'IECC21', 'Moisture21']]
+        j = j[j.sensor_id.isin(s.sensor_id)]
+    else:
+        g = gpd.read_file(shp)[['State', 'Country', 'IECC21', 'Moisture21', 'geometry']]   # 'Country' holds the county
+        gs = gpd.GeoDataFrame(s, geometry=gpd.points_from_xy(s.lon, s.lat), crs='EPSG:4326').to_crs(g.crs)
+        j = gpd.sjoin(gs, g, how='left', predicate='within')[['sensor_id', 'State', 'Country', 'IECC21', 'Moisture21']]
     reg = pd.read_csv(os.path.join(OUT, 'sensor_humidity_regime_split.csv'))
     m = reg.merge(j, on='sensor_id', how='left').rename(columns={'Country': 'county'})
     m['koppen'] = m.sensor_id.map(zone)
     m['iecc'] = m.IECC21.astype('Int64').astype(str) + m.Moisture21.fillna('')
     qc_path = os.path.join(OUT, 'generalization', 'qc_flags.json')
     if not os.path.exists(qc_path):
-        qc_path = os.path.join(HERE, '..', 'results_20trials', 'generalization', 'qc_flags.json')
+        qc_path = os.path.join(HERE, '..', 'results', 'generalization', 'qc_flags.json')
     flagged = set(json.load(open(qc_path))['flagged_sensors'])
     t = m[(m.koppen == 'C_Temperate') & ~m.sensor_id.isin(flagged)]
     agree = ((t.regime == 'Moist') == (t.Moisture21 == 'A'))

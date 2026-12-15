@@ -1,0 +1,46 @@
+{
+ "n_pairs": 90,
+ "gap_median_pct_points": 36.5,
+ "all hours": {
+  "n_pairs": 90,
+  "slope_C_per_10pp": -0.026,
+  "se_per_10pp": 0.055,
+  "p": 0.638,
+  "r": -0.05,
+  "intercept_C": 5.18
+ },
+ "night 00-05": {
+  "n_pairs": 89,
+  "slope_C_per_10pp": -0.052,
+  "se_per_10pp": 0.059,
+  "p": 0.378,
+  "r": -0.095,
+  "intercept_C": 5.21
+ },
+ "by_quartile": {
+  "Q1 smallest gap": {
+   "gap_median": -8.0,
+   "bias_all": 4.95,
+   "bias_night": 5.05,
+   "n": 24
+  },
+  "Q2": {
+   "gap_median": 14.0,
+   "bias_all": 5.47,
+   "bias_night": 5.47,
+   "n": 21
+  },
+  "Q3": {
+   "gap_median": 47.0,
+   "bias_all": 5.07,
+   "bias_night": 4.9,
+   "n": 22
+  },
+  "Q4 largest gap": {
+   "gap_median": 72.0,
+   "bias_all": 4.96,
+   "bias_night": 4.83,
+   "n": 23
+  }
+ }
+}

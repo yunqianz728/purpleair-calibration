@@ -1,0 +1,121 @@
+{
+ "sampling": {
+  "chunks": 9,
+  "points": 2179,
+  "indices_tried": 4500,
+  "returned": 672,
+  "eligible": 508,
+  "returned_in_us": 613,
+  "paired_among_returned": 1,
+  "population_estimate": 29916,
+  "population_95ci": [
+   27465,
+   32366
+  ],
+  "study_start": 1654214400,
+  "study_end": 1735686000,
+  "max_index": 265000,
+  "seed": 42,
+  "points_balance_before_after": [
+   999530,
+   997351
+  ],
+  "note": "points: balance before minus after the whole run; the per-request readings lag"
+ },
+ "groups": {
+  "sensor": {
+   "n": 92,
+   "lcz_classified": 92,
+   "pct_built": 76.1,
+   "lcz_top": {
+    "LCZ 6 open low-rise": 47,
+    "LCZ 8 large low-rise": 16,
+    "LCZ D low plants": 13,
+    "LCZ A dense trees": 3,
+    "LCZ F bare soil or sand": 3,
+    "LCZ 5 open mid-rise": 2
+   },
+   "impervious_pct": {
+    "n": 90,
+    "median": 63.0,
+    "q25": 44.75,
+    "q75": 81.75
+   },
+   "building_height_m": {
+    "n": 92,
+    "median": 1.656,
+    "q25": 0.431,
+    "q75": 2.534
+   },
+   "population_per_km2": {
+    "n": 92,
+    "median": 1111.738,
+    "q25": 124.725,
+    "q75": 2391.29
+   },
+   "canopy_cover_share": {
+    "n": 92,
+    "median": 0.111,
+    "q25": 0.051,
+    "q75": 0.196
+   },
+   "canopy_height_m": {
+    "n": 92,
+    "median": 5.898,
+    "q25": 4.844,
+    "q75": 7.274
+   }
+  },
+  "sensor not used": {
+   "n": 500,
+   "lcz_classified": 500,
+   "pct_built": 67.4,
+   "lcz_top": {
+    "LCZ 6 open low-rise": 222,
+    "LCZ A dense trees": 73,
+    "LCZ 8 large low-rise": 48,
+    "LCZ B scattered trees": 45,
+    "LCZ 9 sparsely built": 39,
+    "LCZ D low plants": 33
+   },
+   "impervious_pct": {
+    "n": 496,
+    "median": 39.0,
+    "q25": 5.0,
+    "q75": 65.0
+   },
+   "building_height_m": {
+    "n": 500,
+    "median": 1.098,
+    "q25": 0.156,
+    "q75": 2.399
+   },
+   "population_per_km2": {
+    "n": 500,
+    "median": 845.517,
+    "q25": 115.855,
+    "q75": 2364.403
+   },
+   "canopy_cover_share": {
+    "n": 500,
+    "median": 0.212,
+    "q25": 0.087,
+    "q75": 0.36
+   },
+   "canopy_height_m": {
+    "n": 500,
+    "median": 6.616,
+    "q25": 5.431,
+    "q75": 8.657
+   }
+  }
+ },
+ "used_vs_not_used_p": {
+  "impervious_pct": 7.95e-08,
+  "building_height_m": 0.0185,
+  "population_per_km2": 0.809,
+  "canopy_cover_share": 1.69e-08,
+  "canopy_height_m": 0.00354,
+  "built": 0.112
+ }
+}

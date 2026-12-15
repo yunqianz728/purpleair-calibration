@@ -41,6 +41,8 @@ Usage : (add --field pressure to any of these for pressure)
         python3 paper/analysis/fetch_rssi.py --check            key type, balance and cost estimate
         python3 paper/analysis/fetch_rssi.py --verify-location  sensor identity and position
         python3 paper/analysis/fetch_rssi.py --verify-time      timestamp alignment, per time zone
+        python3 paper/analysis/fetch_rssi.py --verify-location-type   registered as outside or inside, today
+        python3 paper/analysis/fetch_rssi.py --verify-model   model, hardware (temperature chip) and firmware
         python3 paper/analysis/fetch_rssi.py --one 143214       one full-length request: window accepted? real cost
         (--average 360 or 1440 for 6-hour or daily means, e.g. for pressure, which varies slowly)
         python3 paper/analysis/fetch_rssi.py                    the full download (resumes)
@@ -242,11 +244,73 @@ def verify_time(days=3):
           f'NOT ALIGNED: best lags {sorted(lags)} -- do not run the join until this is resolved')
 
 
+def verify_location_type():
+    """The location type each sensor is registered with today (0 = outside, 1 = inside).
+
+    The owner sets this field and can change it, and the API returns only the present value, so it
+    shows how a sensor is registered now and not how it was mounted during the study period.
+    """
+    d = pd.read_parquet(PARQUET, columns=['sensor_id'])
+    rows = []
+    for sensor in sorted(d.sensor_id.unique()):
+        s, j = get(f'/sensors/{sensor}', {'fields': 'name,location_type,date_created,last_seen'})
+        if s != 200:
+            rows.append({'sensor': sensor, 'status': s, 'note': (j.get('description') or str(j))[:120]})
+        else:
+            api = j['sensor']
+            day = lambda x: time.strftime('%Y-%m-%d', time.gmtime(x)) if x else ''
+            rows.append({'sensor': sensor, 'status': s, 'location_type': api.get('location_type'),
+                         'name': api.get('name'), 'date_created': day(api.get('date_created')),
+                         'last_seen': day(api.get('last_seen'))})
+        time.sleep(PAUSE)
+    out = pd.DataFrame(rows)
+    out.to_csv(os.path.join(HERE, 'rssi', 'verify_location_type.csv'), index=False)
+    ok = out[out.status == 200]
+    print(f'{len(ok)} of {len(out)} sensors answered')
+    print('registered outside (0):', int((ok.location_type == 0).sum()),
+          '| registered inside (1):', int((ok.location_type == 1).sum()))
+    print('registered inside:', ok[ok.location_type == 1][['sensor', 'name']].to_dict('records'))
+    bad = out[out.status != 200]
+    if len(bad):
+        print('not answered:', bad[['sensor', 'status', 'note']].to_dict('records'))
+
+
+def verify_model():
+    """Model, hardware (which names the temperature chip, BME280 or BME688) and firmware of each sensor.
+
+    Used to test whether the raw bias differs between device types (SI Section S11). The API returns
+    the present values only; the model and the chips of a unit do not change, the firmware can.
+    """
+    d = pd.read_parquet(PARQUET, columns=['sensor_id'])
+    rows = []
+    for sensor in sorted(d.sensor_id.unique()):
+        s, j = get(f'/sensors/{sensor}', {'fields': 'name,model,hardware,firmware_version,location_type'})
+        if s != 200:
+            rows.append({'sensor': sensor, 'status': s, 'note': (j.get('description') or str(j))[:120]})
+        else:
+            api = j['sensor']
+            rows.append({'sensor': sensor, 'status': s, 'model': api.get('model'),
+                         'hardware': api.get('hardware'), 'firmware_version': api.get('firmware_version'),
+                         'location_type': api.get('location_type'), 'name': api.get('name')})
+        time.sleep(PAUSE)
+    out = pd.DataFrame(rows)
+    out.to_csv(os.path.join(HERE, 'rssi', 'verify_model.csv'), index=False)
+    ok = out[out.status == 200]
+    print(f'{len(ok)} of {len(out)} sensors answered')
+    print('models:', ok.model.value_counts(dropna=False).to_dict())
+    print('hardware:', ok.hardware.value_counts(dropna=False).to_dict())
+    bad = out[out.status != 200]
+    if len(bad):
+        print('not answered:', bad[['sensor', 'status', 'note']].to_dict('records'))
+
+
 def main():
     global FIELD, OUT, LOG, AVERAGE, WINDOW_DAYS, MARGIN, POINTS_PER_ROW
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--verify-location', action='store_true')
+    ap.add_argument('--verify-location-type', action='store_true')
+    ap.add_argument('--verify-model', action='store_true')
     ap.add_argument('--verify-time', action='store_true')
     ap.add_argument('--one', type=int)
     ap.add_argument('--field', choices=['rssi', 'pressure'], default='rssi')
@@ -279,6 +343,10 @@ def main():
         return
     if a.verify_location:
         verify_location(); print(f'points left: {remaining_points():,}'); return
+    if a.verify_location_type:
+        verify_location_type(); print(f'points left: {remaining_points():,}'); return
+    if a.verify_model:
+        verify_model(); print(f'points left: {remaining_points():,}'); return
     if a.verify_time:
         verify_time(); print(f'points left: {remaining_points():,}'); return
 

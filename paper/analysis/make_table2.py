@@ -3,7 +3,7 @@ and compare with the submitted Table 2. Writes results/table2_comparison.csv and
 import json, os
 import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.environ.get('PA_OUT') or os.path.join(HERE, 'results')   # PA_OUT selects the tuning budget
+OUT = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')   # PA_OUT selects the tuning budget
 M = os.path.join(OUT, 'models')
 J = lambda n: json.load(open(os.path.join(M, n + '.json')))
 NAMES = {'Cold': 'Cold', 'Normal': 'Moderate', 'Hot': 'Hot', 'B_Arid': 'Arid', 'C_Temperate': 'Temperate', 'D_Continental': 'Continental'}

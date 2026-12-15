@@ -1,0 +1,21 @@
+{
+ "old_rounds": 19875,
+ "ceiling": 40000,
+ "rounds_run": 40000,
+ "best_rounds": 40000,
+ "stopped_early": false,
+ "val_MAE_at_old_rounds": 0.52304,
+ "val_MAE_at_best": 0.5208,
+ "val_change_%": -0.43,
+ "seconds_search": 411,
+ "test_at_best_rounds": {
+  "MAE": 0.4963,
+  "RMSE": 0.7015,
+  "R2": 0.995,
+  "bias": 0.0012,
+  "n": 154051
+ },
+ "test_reference_MAE": 0.4998,
+ "test_change_%": -0.71,
+ "seconds_refit": 453
+}

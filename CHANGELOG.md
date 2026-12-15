@@ -2,78 +2,108 @@
 
 All notable user-facing changes are recorded here.
 
-## [Unreleased]
+## [3.0.0] - 2026-12-14
+
+This release accompanies the first revision of the manuscript. The dataset changed and the results
+were recomputed on it (one test was not; see below), so the numbers of releases 2.1.1 and earlier
+no longer hold. The web application has not been updated yet (see the last section).
+
+### Changed: the dataset
+
+- **Reference times corrected to UTC.** In the dataset of releases 2.1.0 and 2.1.1, the station
+  temperature on a row was the HadISD observation whose UTC time equalled the row's local clock
+  time. HadISD reports in UTC, so each sensor reading was compared with the station observation
+  from 5 to 9 hours earlier, depending on the time zone. Each sensor record is now matched to the
+  station observation of the same UTC hour (`paper/analysis/rematch_station_utc.py`;
+  `time_alignment_check.py` tests the alignment for every sensor, in summer and in winter). The
+  sensor readings and the reanalysis fields were at the correct time and are unchanged.
+- **Six sensors removed.** Six of the 98 sensors did not measure outdoor air: their daily
+  temperature range was less than 70% of the range at their station, and at night they read more
+  than 10 °C above it (`paper/analysis/sensor_screening.py`, SI Section S13). 92 sensors, 67
+  reference stations and 30 states remain.
+- **Reading-range cut dropped.** The earlier dataset held no sensor reading below 16 °F (−8.9 °C)
+  or above 115 °F (46.1 °C): readings below the 1st or above the 99th percentile of all readings
+  had been removed before quality control. This step is no longer applied. The three
+  quality-control rules are unchanged. The dataset now holds 5,365 hourly records outside that
+  range.
+- The released file has 770,252 rows (797,744 before) and 100 columns (99 before). The added
+  column, `station temperature (as submitted)`, keeps the value the earlier matching had picked,
+  so that the correction can be checked. `data/README.md` gives the new checksum.
+
+### Changed: models and results
+
+- All models were refitted and all analyses were recomputed on this dataset, with one exception:
+  the test of how the error for unseen sensors falls with the number of training sensors
+  (`paper/results/earlier_dataset/sensor_learning_curve.json`) was run on the 764,664 records
+  available before the reading-range cut was dropped, as SI Section S7 states.
+- **Feature sets.** 26 spatial features and 30 temporal features, 56 in all (33 and 30, 63 in all,
+  before). Six candidate predictors that are closely correlated with retained ones (dewpoint,
+  dewpoint depression, vapor pressure deficit, the squares of temperature and humidity, and solar
+  radiation adjusted for solar angle) and one indicator that is zero in every record (polar day
+  and night) are no longer used. Their columns remain in the dataset.
+  `paper/analysis/feature_sets_26.json` lists the features.
+- **Main model.** The model the manuscript recommends is now Spatial-National: one national
+  XGBoost model with the 26 features of the current hour. Its test MAE is 0.50 °C (RMSE 0.70 °C,
+  R² 0.995). The 56-feature Temporal-National model, the main model of earlier releases, reaches
+  0.51 °C, so features describing the preceding hours no longer lower the error.
+- **Raw bias.** Uncalibrated sensors read 5.2 °C too warm on average (5.4 °C before), and between
+  4.7 and 5.8 °C at every hour of the day. The midday peak of about 13.5 °C reported earlier came
+  from the misaligned reference times.
+- **Stricter evaluations of the main model:** 0.77 °C when whole weeks are withheld, 0.91 °C when
+  each sensor's record is split chronologically, and 1.48 °C for sensors withheld from training.
+- `paper/results/` now holds the results the manuscript reports, in one folder. The analyses
+  added to `main` after release 2.1.1 (widened XGBoost search, capacity curves, sensitivity to the
+  random partition, LightGBM and CatBoost under the main protocol, pressure, imperviousness, the
+  model without reanalysis inputs, the 40,000-round check, urban form, IECC regimes) are part of
+  this release with their recomputed results.
 
 ### Added
 
-- `paper/results_wide/algo_comparison/summary.json`: LightGBM and CatBoost
-  re-fitted under the protocol and widened search of the main results, for the
-  four unstratified configurations (SI Section S4). LightGBM comes within about
-  2% of XGBoost in test MAE (0.615 against 0.602 C for the national model, and
-  about 1% better in the other three); CatBoost stays 5-12% behind, also at
-  depths 14 and 16. Full per-trial histories are produced by
-  `algo_comparison.py`.
-- `paper/analysis/pressure_test.py`: the sensor's own barometric pressure
-  (daily means from the PurpleAir API, fetched with
-  `fetch_rssi.py --field pressure --average 1440`) as an additional predictor.
-  The raw reading leaves error on sensors withheld from training unchanged;
-  the pressure anomaly (relative to the sensor's mean) lowers it by about 2%,
-  also when only the previous day's value is used.
-- `paper/analysis/impervious_test.py`: NLCD imperviousness at the sensor, and
-  the sensor-station difference, as additional predictors; on sensors withheld
-  from training they change the error by about 1% or less (+1.1% and -0.5%).
-- `paper/analysis/no_reanalysis_test.py`: the national model without the 14
-  ERA5 / ERA5-Land predictors, which are released about five days late. Forward
-  error rises from 1.08 to 1.16 C (7.7%).
-- `paper/analysis/longer_ensemble_test.py`: the national model with the round
-  limit doubled to 40,000; test MAE falls by only 1.2% (0.594 against 0.601 C).
-- `paper/analysis/urban_form_points.py`: building height and population (GHSL
-  R2023A) and tree canopy (Meta / WRI canopy height map) at every sensor and
-  station, read block by block over HTTP.
-- `paper/analysis/iecc_check.py`: the dewpoint split of the temperate sensors
-  against the 2021 IECC moisture regimes (PNNL county map, not redistributed);
-  they agree for all 33 sensors.
+- `paper/analysis/rematch_station_utc.py`, `time_alignment_check.py`, `sensor_screening.py`: the
+  corrections above.
+- `paper/analysis/simple_baselines.py`: a constant offset and two linear regressions on the same
+  test rows. A linear regression with the 26 inputs of the main model leaves 1.70 °C.
+- `paper/analysis/rf_comparison.py`: RandomForest under the same partition as the other three
+  algorithms. Test MAE for the main configuration: XGBoost 0.500, LightGBM 0.508, CatBoost 0.533,
+  RandomForest 0.794 °C.
+- `paper/analysis/bias_between_sensors.py` and `device_model_test.py`: the raw bias by device
+  model (PA-II 4.4, PA-II-SD 3.6, PA-II-FLEX 5.7, PA-II-ZEN 7.6 °C), and the device model as an
+  additional predictor (error for unseen sensors 1.468 to 1.407 °C, −4%).
+- `paper/analysis/site_features_random_rows.py`: the main model without the seven features that
+  identify a site (test MAE 0.83 °C against 0.50 °C).
+- `paper/analysis/qc_removed_time_of_day.py` and `qc_removed_vs_station.py`: the records removed
+  by quality control, rebuilt from the raw PurpleAir files, by time of day and against the
+  station.
+- `paper/analysis/uhi_pair_choices.py`, `unselected_sensors.py`, `sensor_learning_curve.py`.
+- `paper/analysis/env.sh` (the settings of the reported run), `finish.sh` (the steps after the
+  model fits) and `cluster/nocut_tasks.txt` (every fit with its command).
+- `paper/figures/generate_figure1.py`.
+- Tests: the dataset size, the headline accuracy and the checksum given in the documentation are
+  checked against `paper/results/`.
 
-- `paper/results_wide/`: every result the revised manuscript reports, from the
-  widened XGBoost search (`PA_SEARCH=wide`, 50 trials per configuration). Test
-  MAE fell in all 28 configurations, by 13.4% on average; the national model
-  reaches 0.60 C (0.72 C in `results_50trials/`). The boosters are not
-  included; each model's JSON record carries its metrics, hyperparameters and
-  trial history.
-- `paper/analysis/search_space_summary.py`: where the tuned models sit in the
-  original and the widened search space. In the original space all 28 chose
-  the greatest depth allowed and 21 ended within 10% of the round limit; in the
-  widened space none reaches the depth limit.
-- `paper/analysis/capacity_curves.py` and `make_figure_capacity.py`: validation
-  error after every boosting round, up to 20,000, for the national model and
-  the two stratified designs fitted with identical hyperparameters (SI Figure
-  S2). The national model gains more from additional rounds, so the comparison
-  between stratified and national models depends on the capacity the search
-  allows.
-- `paper/analysis/seed_robustness.py`: the final fits behind the paper's
-  comparisons repeated under five random partitions and seeds. Under the
-  widened search the national model's MAE stays within 0.596-0.601 C, and
-  every comparison holds in all five; seed 42 reproduces Table 2 exactly.
+### Removed
 
-### Changed
+- `paper/results_wide/`, `paper/results_50trials/` and `paper/results_20trials/`. They were
+  computed with the misaligned reference times. They remain in the history of this repository
+  and under the tags `v2.1.0` and `v2.1.1`.
+- `paper/analysis/compare_budgets.py`, `correlated_features.py`, `search_space_summary.py` and
+  `run_queue.sh`, the cluster jobs of the earlier runs, and
+  `paper/figures/fix_figure2_annotations.py`: they served analyses the manuscript no longer
+  reports.
 
-- `paper/analysis/fetch_rssi.py`: `--field pressure` downloads the sensor's
-  barometric pressure instead of Wi-Fi signal strength, and `--average 360` or
-  `1440` requests 6-hour or daily means. The default (hourly rssi) is unchanged.
-- `rerun_models.py`, `split_protocols.py`, `generalization_experiments.py`: an optional wider XGBoost
-  search (`PA_SEARCH=wide`: depth up to 14, up to 20,000 trees sampled on a log scale, early stopping
-  after 100 rounds) and `PA_ONLY` to run named configurations only. Defaults are unchanged.
-  `paper/analysis/cluster/` holds the SLURM array job that runs the 28 configurations.
-- `paper/analysis/make_figure_s1.py`: Figure S1 also draws the unstratified
-  Spatial-National search (same features and target) as a reference curve;
-  its numbers are added to `results_50trials/figures/figureS1_caption_numbers.json`.
-  `PA_FIG_DIR` draws it into another folder.
-- `paper/analysis/make_figure3.py`: the calibrated axis uses at most two
-  decimals, so its tick labels no longer run into the y-axis label.
-- `paper/figures/generate_figure5.py`: also writes `figure5_pie_shares.json`,
-  the group and per-feature SHAP shares behind the pie charts, to two decimals.
-- `paper/README.md`: the commands now reproduce the widened search, and the
-  scenario figures quoted are those of `results_wide/`.
+### Fixed
+
+- `paper/analysis/make_parquet.py` and five other scripts looked for the dataset in `paper/data/`.
+  They now read `data/training_data_with_classification.csv.gz`, where `data/README.md` says to
+  put it.
+
+### Not updated in this release
+
+- The web application in `app/` and the Hugging Face Space still serve the three models of
+  release 2.0.0. These were trained on the earlier dataset, with the misaligned reference times,
+  and their published accuracy (0.78, 0.813 and 1.149 °C) was measured against that reference.
+  They have not been retrained. `app/README.md`, `docs/USAGE.md` and `docs/FAQ.md` carry a notice
+  to that effect; the app itself and its text are unchanged.
 
 ## [2.1.1] - 2026-11-14
 
@@ -159,5 +189,8 @@ All notable user-facing changes are recorded here.
 
 - Historical pre-final deployment prototype.
 
+[3.0.0]: https://github.com/yunqianz728/purpleair-calibration/releases/tag/v3.0.0
+[2.1.1]: https://github.com/yunqianz728/purpleair-calibration/releases/tag/v2.1.1
+[2.1.0]: https://github.com/yunqianz728/purpleair-calibration/releases/tag/v2.1.0
 [2.0.0]: https://github.com/yunqianz728/purpleair-calibration/releases/tag/v2.0.0
 [1.0.2]: https://github.com/yunqianz728/purpleair-calibration/releases/tag/v1.0.2

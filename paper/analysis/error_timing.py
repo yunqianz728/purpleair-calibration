@@ -18,15 +18,16 @@ This quantifies all three on the re-run national model (Temporal-National, targe
 Predictions: the national model's own held-out test rows (results/pred_Temporal-National__*.parquet),
 which is the basis Figure 3 is drawn on; the leave-sensors-out predictions are reported alongside as a
 robustness check.
-Usage: python3 analysis_R1/error_timing.py
+Usage: python3 paper/analysis/error_timing.py
 """
 import json, os
 import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.environ.get('PA_OUT') or os.path.join(HERE, 'results')   # PA_OUT selects the tuning budget
+MAIN = os.environ.get('PA_MAIN', 'Temporal')      # feature set of the main model (Temporal or Spatial)
+OUT = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')   # PA_OUT selects the tuning budget
 PARQUET = os.environ.get('PA_PARQUET', '')
-CSV = os.path.join(HERE, '..', 'data', 'training_data_with_classification.csv.gz')
+CSV = os.path.join(HERE, '..', '..', 'data', 'training_data_with_classification.csv.gz')
 COLS = ['sensor_id', 'hour', 'month', 'sensor temperature', 'station temperature',
         'ssrd', 'humidity', 'wind_speed', 'temp_change_1h', 'temp_trend_6h', 'MainGroup']
 MONTH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -47,8 +48,8 @@ def main():
         else pd.read_csv(CSV, low_memory=False, usecols=COLS)
     res = {}
 
-    for tag, pred_file, idx_col in [('test_split', 'pred_Temporal-National__station_temp__National.parquet', 'row'),
-                                    ('leave_sensors_out', 'pred_grouped_Temporal.parquet', None)]:
+    for tag, pred_file, idx_col in [('test_split', f'pred_{MAIN}-National__station_temp__National.parquet', 'row'),
+                                    ('leave_sensors_out', f'pred_grouped_{MAIN}.parquet', None)]:
         p = pd.read_parquet(os.path.join(OUT, pred_file))
         if idx_col:
             d = df.loc[p[idx_col].values].copy(); cal_pred = p['pred'].values

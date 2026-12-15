@@ -1,0 +1,177 @@
+{
+ "n_sensors": 92,
+ "mean_bias_C": 5.22,
+ "sensor_mean_bias_C": {
+  "p10": 3.13,
+  "p25": 3.89,
+  "p50": 4.83,
+  "p75": 6.19,
+  "p90": 7.53
+ },
+ "share_variance_between_sensors_%": 40.4,
+ "share_sensors_below_3.8_%": 21.7,
+ "share_sensors_below_2.6_%": 4.3,
+ "same_station": {
+  "n_stations_with_2plus_sensors": 14,
+  "range_of_sensor_bias_median_C": 2.09,
+  "range_of_sensor_bias_max_C": 3.82
+ },
+ "site_regression": {
+  "n": 90,
+  "r2": 0.058,
+  "adj_r2": -0.011,
+  "f_p": 0.54
+ },
+ "device": {
+  "model": {
+   "PA-II": {
+    "n": 16,
+    "median_C": 4.36,
+    "p25_C": 3.99,
+    "p75_C": 4.63
+   },
+   "PA-II-FLEX": {
+    "n": 47,
+    "median_C": 4.95,
+    "p25_C": 4.15,
+    "p75_C": 6.21
+   },
+   "PA-II-SD": {
+    "n": 15,
+    "median_C": 3.38,
+    "p25_C": 3.07,
+    "p75_C": 3.85
+   },
+   "PA-II-ZEN": {
+    "n": 14,
+    "median_C": 7.5,
+    "p25_C": 6.65,
+    "p75_C": 8.02
+   }
+  },
+  "model_kruskal_p": 0.0,
+  "chip": {
+   "BME280": {
+    "n": 29,
+    "median_C": 3.91,
+    "p25_C": 3.38,
+    "p75_C": 4.45
+   },
+   "BME280+BME68x": {
+    "n": 8,
+    "median_C": 6.39,
+    "p25_C": 6.02,
+    "p75_C": 7.21
+   },
+   "BME68x": {
+    "n": 53,
+    "median_C": 5.35,
+    "p25_C": 4.22,
+    "p75_C": 6.66
+   },
+   "none listed": {
+    "n": 2,
+    "median_C": 4.97,
+    "p25_C": 4.5,
+    "p75_C": 5.44
+   }
+  },
+  "chip_kruskal_p": 0.0,
+  "site_regression_same_sensors": {
+   "n": 90,
+   "r2": 0.058,
+   "adj_r2": -0.011,
+   "f_p": 0.54
+  },
+  "site_plus_model_regression": {
+   "n": 90,
+   "r2": 0.472,
+   "adj_r2": 0.413,
+   "f_p": 0.0
+  },
+  "model_only_regression": {
+   "n": 90,
+   "r2": 0.412,
+   "adj_r2": 0.392,
+   "f_p": 0.0
+  },
+  "hourly_mean_bias_by_model_C": {
+   "PA-II": 4.42,
+   "PA-II-FLEX": 5.69,
+   "PA-II-SD": 3.6,
+   "PA-II-ZEN": 7.64
+  },
+  "older_models": {
+   "models": [
+    "PA-II",
+    "PA-II-SD"
+   ],
+   "n_sensors": 31,
+   "mean_bias_C": 3.97
+  },
+  "newer_models": {
+   "n_sensors": 61,
+   "mean_bias_C": 6.11
+  },
+  "same_station_different_models": {
+   "n_pairs": 6,
+   "n_stations": 4,
+   "n_newer_warmer": 6,
+   "min_C": 0.51,
+   "max_C": 3.82,
+   "pairs": [
+    {
+     "station": "722950-23174",
+     "older": "PA-II-FLEX",
+     "newer": "PA-II-ZEN",
+     "newer_minus_older_C": 2.91
+    },
+    {
+     "station": "726060-14764",
+     "older": "PA-II",
+     "newer": "PA-II-FLEX",
+     "newer_minus_older_C": 0.51
+    },
+    {
+     "station": "727935-24234",
+     "older": "PA-II-SD",
+     "newer": "PA-II-FLEX",
+     "newer_minus_older_C": 3.04
+    },
+    {
+     "station": "727935-24234",
+     "older": "PA-II-SD",
+     "newer": "PA-II-FLEX",
+     "newer_minus_older_C": 1.47
+    },
+    {
+     "station": "745090-23244",
+     "older": "PA-II",
+     "newer": "PA-II-ZEN",
+     "newer_minus_older_C": 3.82
+    },
+    {
+     "station": "745090-23244",
+     "older": "PA-II",
+     "newer": "PA-II-ZEN",
+     "newer_minus_older_C": 3.33
+    }
+   ]
+  },
+  "model_given_zone_and_year": {
+   "PA-II-FLEX": {
+    "vs_PA-II_C": 1.07,
+    "p": 0.0042
+   },
+   "PA-II-SD": {
+    "vs_PA-II_C": -0.97,
+    "p": 0.0358
+   },
+   "PA-II-ZEN": {
+    "vs_PA-II_C": 3.38,
+    "p": 0.0
+   }
+  },
+  "sd_within_model_C": 1.34
+ }
+}

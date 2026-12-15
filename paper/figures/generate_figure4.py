@@ -21,7 +21,7 @@ warnings.filterwarnings('ignore')
 # Configuration
 # ================================
 # R1 revision: the plotting code below is unchanged. Only the source of `sensor_stats` has moved,
-# from the original pickled national model to the predictions of the re-run (analysis_R1/results50),
+# from the original pickled national model to the predictions of the re-run (paper/results),
 # and the paths are now overridable so the script does not depend on one machine's Desktop layout.
 import os
 # The four shapefiles are public downloads; PA_GEO_DIR is where they were unpacked.
@@ -30,7 +30,7 @@ import os
 #   PA_RIVERS_SHP  Natural Earth 10m physical, rivers of North America
 #   PA_LAKES_SHP   Natural Earth 10m physical, lakes
 D = os.environ.get('PA_GEO_DIR', 'data/geo')
-PRED = os.environ.get('PA_PRED', 'analysis_R1/results50/pred_Temporal-National__station_temp__National.parquet')
+PRED = os.environ.get('PA_PRED', 'paper/results/pred_Temporal-National__station_temp__National.parquet')
 PARQUET = os.environ['PA_PARQUET']
 SHAPEFILE_PATH = os.environ.get('PA_STATES_SHP', f'{D}/cb_2024_us_state_500k/cb_2024_us_state_500k.shp')
 KOPPEN_SHAPEFILE = os.environ.get('PA_KOPPEN_SHP', f'{D}/Koppen/KoppenClimate.shp')

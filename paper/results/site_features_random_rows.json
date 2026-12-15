@@ -1,0 +1,19 @@
+{
+ "data": "train_utc_no6_nocut.parquet",
+ "dropped": [
+  "sensor_lat",
+  "sensor_lon",
+  "elevation_sensor",
+  "sensor_tcc",
+  "life",
+  "year",
+  "temp_life_interaction_sensor"
+ ],
+ "n_features": 19,
+ "n_train": 616201,
+ "n_test": 154051,
+ "hyperparameters": "main run (Spatial-National, not re-tuned)",
+ "MAE": 0.8274183295606764,
+ "RMSE": 1.1711374080914525,
+ "seconds": 912
+}

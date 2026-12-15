@@ -26,20 +26,21 @@ plt.rcParams['mathtext.default'] = 'regular'
 # =====================================================================
 # NEW: temp_error models
 # R1 revision: all plotting code below is unchanged. Only the models and the rows they are
-# explained on have moved -- to the re-run models in analysis_R1/results50 and to that run's
+# explained on have moved -- to the re-run models in paper/results and to that run's
 # held-out test rows, so the figure matches Table 2 and SI Table S8.
 import os, json
-BASE = os.environ.get('PA_OUT', 'analysis_R1/results50')
-MODEL_PATHS = {k: f'{BASE}/models/Temporal-TempStrat__temp_error__{k}.ubj' for k in ['Cold', 'Normal', 'Hot']}
+BASE = os.environ.get('PA_OUT', 'paper/results')
+MAIN = os.environ.get('PA_MAIN', 'Temporal')      # feature set of the main model (Temporal or Spatial)
+MODEL_PATHS = {k: f'{BASE}/models/{MAIN}-TempStrat__temp_error__{k}.ubj' for k in ['Cold', 'Normal', 'Hot']}
 
 DATA_PATH = os.environ['PA_PARQUET']
 OUTPUT_FIGURE = os.environ.get('PA_FIG5_OUT', 'figures/figure5.png')
 
-SHAP_SAMPLE_SIZE = 2000
+SHAP_SAMPLE_SIZE = int(os.environ.get('PA_SHAP_N', 2000))   # PA_SHAP_N: smaller sample for a quick test of the layout
 MAX_DISPLAY = 10
 
 # Also generate station_temp version for SI
-MODEL_PATHS_STATION = {k: f'{BASE}/models/Temporal-TempStrat__station_temp__{k}.ubj' for k in ['Cold', 'Normal', 'Hot']}
+MODEL_PATHS_STATION = {k: f'{BASE}/models/{MAIN}-TempStrat__station_temp__{k}.ubj' for k in ['Cold', 'Normal', 'Hot']}
 OUTPUT_FIGURE_SI = os.environ.get('PA_FIGS2_OUT', 'figures/figure_s2_shap_station_temp.png')
 
 FEATURE_ACRONYMS = {
@@ -117,9 +118,24 @@ FEATURE_GROUPS = {
     ]
 }
 
+# The Spatial feature set has no features of the preceding hours, so the Temporal group is empty
+# and half of the 33 features would fall under Other. For that set the calendar and wind features
+# are shown as groups of their own.
+if __import__('os').environ.get('PA_MAIN', 'Temporal') == 'Spatial':
+    del FEATURE_GROUPS['Temporal']
+    FEATURE_GROUPS['Time'] = ['day', 'month', 'hour', 'year', 'day_of_month', 'hour_sin', 'hour_cos',
+                              'month_sin', 'month_cos', 'polar_day_night']
+    FEATURE_GROUPS['Wind'] = ['u10', 'v10', 'wind_speed', 'wind_direction']
+    FEATURE_GROUPS['Other'] = ['life', 'tp', 'is_hot', 'is_cold']
+    if __import__('os').environ.get('PA_FEATURE_SETS', '').endswith(('_27.json', '_26.json')):
+        # without the six duplicate features temp x humidity stands for the dewpoint (r = 0.96), so it is shown with humidity
+        FEATURE_GROUPS['Temperature'].remove('temp_humidity_product_sensor')
+        FEATURE_GROUPS['Humidity'].append('temp_humidity_product_sensor')
+
 GROUP_COLORS = {
     'Temporal': '#E74C3C', 'Temperature': '#F39C12', 'Radiation': '#9B59B6',
-    'Humidity': '#3498DB', 'Geographic': '#2ECC71', 'Other': '#95A5A6'
+    'Humidity': '#3498DB', 'Geographic': '#2ECC71', 'Other': '#95A5A6',
+    'Time': '#8D6E63', 'Wind': '#1ABC9C'
 }
 
 # =====================================================================
@@ -158,7 +174,7 @@ def calculate_group_importance(shap_values, feature_names):
     return group_importance
 
 
-def add_pie_with_labels(ax_pie, group_importance, show_legend=False):
+def add_pie_with_labels(ax_pie, group_importance, show_legend=False, straight=False):
     min_percentage = 1.0
     filtered_groups = {k: v for k, v in group_importance.items() if v > min_percentage}
     other_sum = sum([v for k, v in group_importance.items() if v <= min_percentage])
@@ -196,8 +212,8 @@ def add_pie_with_labels(ax_pie, group_importance, show_legend=False):
             ax_pie.annotate(f'{value:.0f}%', xy=(x, y), xycoords='data',
                            xytext=(x_offset, y_offset), textcoords='data',
                            ha=horizontalalignment, size=23,
-                           arrowprops=dict(arrowstyle="-", lw=1.0,
-                                          connectionstyle=connectionstyle, color='gray'))
+                           arrowprops=dict(arrowstyle="-", lw=1.0, color='gray') if straight else
+                           dict(arrowstyle="-", lw=1.0, connectionstyle=connectionstyle, color='gray'))
         else:
             ax_pie.text(0.7*x, 0.7*y, f'{value:.0f}%', ha='center', va='center',
                        fontsize=25, color='white', fontweight='bold')
@@ -205,7 +221,7 @@ def add_pie_with_labels(ax_pie, group_importance, show_legend=False):
     return wedges, groups
 
 
-def generate_figure(model_paths, output_path, xlabel_suffix=""):
+def generate_figure(model_paths, output_path, xlabel_suffix="", wide_left=False):
     """Generate a SHAP figure from given model paths."""
     print(f"\nGenerating: {output_path}")
 
@@ -224,8 +240,16 @@ def generate_figure(model_paths, output_path, xlabel_suffix=""):
     all_wedges = []
     all_groups = []
 
-    # Pass 1: compute SHAP
+    # Pass 1: compute SHAP (kept next to the figure, so a change of layout needs no recomputation)
+    cache = os.path.splitext(output_path)[0] + f'_shap_n{SHAP_SAMPLE_SIZE}.pkl'
+    cached = pd.read_pickle(cache) if os.path.exists(cache) else None
     for idx, (stratum, model_path) in enumerate(model_paths.items()):
+        if cached is not None:
+            print(f"  SHAP for {stratum} read from {cache}")
+            shap_data[stratum] = cached[stratum]
+            x_mins.append(cached[stratum]['shap_values'].min())
+            x_maxs.append(cached[stratum]['shap_values'].max())
+            continue
         print(f"  Computing SHAP for {stratum}...")
         model = load_model(model_path)
         stratum_data = df[df['Temperature class'] == stratum]
@@ -254,9 +278,14 @@ def generate_figure(model_paths, output_path, xlabel_suffix=""):
         x_mins.append(shap_values.min())
         x_maxs.append(shap_values.max())
 
+    if cached is None:
+        pd.to_pickle(shap_data, cache)
+
     # Unified x-axis
     x_range = max(abs(min(x_mins)), abs(max(x_maxs)))
     xlim = (-x_range * 1.05, x_range * 1.05)
+    if wide_left:        # room for the feature names where points reach the left edge
+        xlim = (-x_range * 1.45, x_range * 1.05)
 
     # Pass 2: plot
     for stratum in ['Cold', 'Normal', 'Hot']:
@@ -306,7 +335,7 @@ def generate_figure(model_paths, output_path, xlabel_suffix=""):
         pie_width = bbox.width * 1.0
         pie_height = bbox.height * 0.85
         ax_pie = fig.add_axes([pie_x, pie_y, pie_width, pie_height])
-        wedges, groups = add_pie_with_labels(ax_pie, data['group_importance'])
+        wedges, groups = add_pie_with_labels(ax_pie, data['group_importance'], straight=wide_left)
         all_wedges.append(wedges)
         all_groups.append(groups)
 
@@ -338,7 +367,7 @@ def generate_figure(model_paths, output_path, xlabel_suffix=""):
     shares = {st: {g: round(float(v), 1) for g, v in d['group_importance'].items()}
               for st, d in shap_data.items()}
     shares['_n_rows_per_stratum'] = SHAP_SAMPLE_SIZE
-    # and a fuller record of the same shares (<PA_OUT>/figure5_pie_shares.json, written in
+    # and the fuller record the manuscript checks read (<PA_OUT>/figure5_pie_shares.json, written in
     # __main__): group shares to two decimals and every feature's share, from the same SHAP values
     PIE_SHARES[xlabel_suffix] = {}
     for st, d in shap_data.items():
@@ -353,8 +382,7 @@ def generate_figure(model_paths, output_path, xlabel_suffix=""):
     print(f"  Group shares: {side}")
     for st, v in shares.items():
         if st.startswith('_'): continue
-        print(f"    {st:7s} " + "  ".join(f"{g} {v[g]:.1f}%" for g in
-              ['Temporal', 'Geographic', 'Other', 'Radiation', 'Humidity', 'Temperature'] if g in v))
+        print(f"    {st:7s} " + "  ".join(f"{g} {v[g]:.1f}%" for g in v))
     plt.close()
 
 
@@ -364,15 +392,18 @@ def generate_figure(model_paths, output_path, xlabel_suffix=""):
 PIE_SHARES = {}
 
 if __name__ == '__main__':
-    # Generate new Figure 5 (temp_error target) for main text
-    generate_figure(MODEL_PATHS, OUTPUT_FIGURE, xlabel_suffix="temperature error")
-
-    # Generate SI figure (station_temp target)
-    generate_figure(MODEL_PATHS_STATION, OUTPUT_FIGURE_SI, xlabel_suffix="model output")
-
+    # PA_FIG_ONLY=main|si draws one of the two figures; the pie shares of the other are kept
+    only = os.environ.get('PA_FIG_ONLY', '')
     pie = os.environ.get('PA_PIE_OUT', f'{BASE}/figure5_pie_shares.json')
-    json.dump({'figure5': PIE_SHARES['temperature error'], 'figure_s2': PIE_SHARES['model output']},
-              open(pie, 'w'), indent=1)
-    print(f"  Pie shares: {pie}")
+    out = json.load(open(pie)) if only and os.path.exists(pie) else {}
 
-    print("\nDone!")
+    if only != 'si':      # Figure 5 (temp_error target) for the main text
+        generate_figure(MODEL_PATHS, OUTPUT_FIGURE, xlabel_suffix="temperature error")
+        out['figure5'] = PIE_SHARES['temperature error']
+
+    if only != 'main':    # SI figure (station_temp target)
+        generate_figure(MODEL_PATHS_STATION, OUTPUT_FIGURE_SI, xlabel_suffix="model output", wide_left=True)
+        out['figure_s2'] = PIE_SHARES['model output']
+
+    json.dump(out, open(pie, 'w'), indent=1)
+    print(f"  Pie shares for the manuscript checks: {pie}")

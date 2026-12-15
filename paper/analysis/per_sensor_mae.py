@@ -7,19 +7,20 @@ Data Availability statement's claim that the evaluation code is provided is true
 
 Input : PA_PARQUET and <PA_OUT>/pred_Temporal-National__station_temp__National.parquet
 Output: <PA_OUT>/per_sensor_mae.csv
-Usage : PA_PARQUET=... PA_OUT=analysis_R1/results50 python3 analysis_R1/per_sensor_mae.py
+Usage : PA_PARQUET=... PA_OUT=paper/results python3 paper/analysis/per_sensor_mae.py
 """
 import os
 import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = os.environ.get('PA_OUT') or os.path.join(HERE, 'results')
+MAIN = os.environ.get('PA_MAIN', 'Temporal')      # feature set of the main model (Temporal or Spatial)
+BASE = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')
 PARQUET = os.environ['PA_PARQUET']
 
 
 def main():
     df = pd.read_parquet(PARQUET, columns=['sensor_id', 'station temperature', 'MainGroup'])
-    p = pd.read_parquet(os.path.join(BASE, 'pred_Temporal-National__station_temp__National.parquet'))
+    p = pd.read_parquet(os.path.join(BASE, f'pred_{MAIN}-National__station_temp__National.parquet'))
     d = df.loc[p['row'].values].copy()
     # unweighted, matching Table 2 and Section 4.2; Figure 4 uses the same convention
     d['ae'] = np.abs(p['pred'].values - d['station temperature'].values)

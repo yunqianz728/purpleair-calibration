@@ -1,0 +1,54 @@
+{
+ "n_features": {
+  "all": 26,
+  "without_reanalysis": 18
+ },
+ "removed": [
+  "ssrd",
+  "strd",
+  "sshf",
+  "tp",
+  "u10",
+  "v10",
+  "wind_speed",
+  "wind_direction"
+ ],
+ "random": {
+  "all_features": {
+   "MAE": 0.4998,
+   "RMSE": 0.705,
+   "R2": 0.9949,
+   "bias": 0.0022,
+   "n": 154051,
+   "seconds": 997
+  },
+  "without_reanalysis": {
+   "MAE": 0.5728,
+   "RMSE": 0.7919,
+   "R2": 0.9936,
+   "bias": 0.0018,
+   "n": 154051,
+   "seconds": 834
+  },
+  "change_%": 14.6
+ },
+ "chronological": {
+  "all_features": {
+   "MAE": 0.9063,
+   "RMSE": 1.2178,
+   "R2": 0.9838,
+   "bias": -0.0253,
+   "n": 154085,
+   "seconds": 125
+  },
+  "without_reanalysis": {
+   "MAE": 1.1563,
+   "RMSE": 1.5397,
+   "R2": 0.9741,
+   "bias": 0.0784,
+   "n": 154085,
+   "seconds": 101
+  },
+  "change_%": 27.6
+ }
+}

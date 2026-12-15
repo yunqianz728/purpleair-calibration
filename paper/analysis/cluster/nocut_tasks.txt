@@ -1,0 +1,93 @@
+# Task list for the rerun without the 16-115 degF cut, read by cluster/nocut_worker.sbatch.
+# name | where | minutes on a GPU worker / on a CPU worker (1.3 x the last run, for the time-limit check) | dependencies | command
+# where: gpu = GPU workers only; cpu = CPU workers only; any = either (XGBoost on a CPU worker uses its CPUs; same hist
+#   algorithm; a CPU worker needs about 2.5 x the GPU time). Kept on the GPU: the two national main models, everything
+#   compared directly with the main model, and CatBoost (its CPU and GPU versions differ).
+# Workers take the first task in this order whose dependencies are done and that fits in their remaining time.
+M1|any|50/130||PA_ONLY=Spatial-National__station_temp__National python3 $A/rerun_models.py main
+M2|any|60/150||PA_ONLY=Temporal-National__station_temp__National python3 $A/rerun_models.py main
+S_grouped|any|73/186|M1 M2|python3 $A/rerun_models.py grouped
+S_device|any|70/179|M1|python3 $A/device_model_test.py
+S_rssi|any|85/217|M1|python3 $A/rssi_test.py
+S_pressure|any|59/150|M1 S_rssi|python3 $A/pressure_test.py
+S_pressure_extra|any|41/105|S_pressure|PA_PRESSURE_EXTRA=1 python3 $A/pressure_test.py
+S_impervious|any|64/163|M1 S_rssi|python3 $A/impervious_test.py
+S_seed|any|145/370|M1 M2 M3 M4 M5 M6 M7 M8|python3 $A/seed_robustness.py
+S_grouped_sens|any|51/130|M1|python3 $A/grouped_sensitivity.py
+S_warmup|any|121/309|M1|python3 $A/warmup_experiment.py
+S_longer|any|22/56|M1|python3 $A/longer_ensemble_test.py
+CAT1|gpu|72/-||PA_ONLY=$(python3 $A/algo_comparison.py --list | grep CatBoost | sed -n 1p) python3 $A/algo_comparison.py
+CAT2|gpu|73/-||PA_ONLY=$(python3 $A/algo_comparison.py --list | grep CatBoost | sed -n 2p) python3 $A/algo_comparison.py
+CAT3|gpu|55/-||PA_ONLY=$(python3 $A/algo_comparison.py --list | grep CatBoost | sed -n 3p) python3 $A/algo_comparison.py
+CAT4|gpu|51/-||PA_ONLY=$(python3 $A/algo_comparison.py --list | grep CatBoost | sed -n 4p) python3 $A/algo_comparison.py
+CAT5|gpu|42/-|CAT1|PA_ONLY=$(python3 $A/algo_comparison.py --list | grep CatBoost | sed -n 1p) python3 $A/algo_comparison.py --depth-check
+CAT6|gpu|54/-|CAT2|PA_ONLY=$(python3 $A/algo_comparison.py --list | grep CatBoost | sed -n 2p) python3 $A/algo_comparison.py --depth-check
+CAT7|gpu|47/-|CAT3|PA_ONLY=$(python3 $A/algo_comparison.py --list | grep CatBoost | sed -n 3p) python3 $A/algo_comparison.py --depth-check
+CAT8|gpu|34/-|CAT4|PA_ONLY=$(python3 $A/algo_comparison.py --list | grep CatBoost | sed -n 4p) python3 $A/algo_comparison.py --depth-check
+# The two national models with all 33 / 63 candidate predictors (SI Section S6), and the 33-predictor model with
+# the six screened-out sensors kept (SI Section S13, train_utc_nocut98.parquet = the 92 sensors plus the six,
+# whose rows have no reading outside 16-115 degF and are unchanged). Own output folders; 185 min fits a fresh
+# 3 h 20 min GPU worker, and a run stopped at the limit resumes from its journal.
+X33|any|175/446||PA_FEATURE_SETS=feature_sets.json PA_OUT=$A/../results/fs33 PA_ONLY=Spatial-National__station_temp__National python3 $A/rerun_models.py main
+X63|any|185/472||PA_FEATURE_SETS=feature_sets.json PA_OUT=$A/../results/fs33 PA_ONLY=Temporal-National__station_temp__National python3 $A/rerun_models.py main
+X33_98|any|180/459||PA_PARQUET=$A/train_utc_nocut98.parquet PA_FEATURE_SETS=feature_sets.json PA_OUT=$A/../results/fs33_98 PA_ONLY=Spatial-National__station_temp__National python3 $A/rerun_models.py main
+LGB4|cpu|-/640||PA_ONLY=$(python3 $A/algo_comparison.py --list | grep LightGBM | sed -n 4p) python3 $A/algo_comparison.py
+M22|any|176/448||PA_ONLY=Temporal-National__temp_error__National python3 $A/rerun_models.py main
+M4|any|86/215||PA_ONLY=Spatial-TempStrat__station_temp__Normal python3 $A/rerun_models.py main
+M7|any|85/212||PA_ONLY=Spatial-ClimStrat__station_temp__C_Temperate python3 $A/rerun_models.py main
+M8|any|65/161||PA_ONLY=Spatial-ClimStrat__station_temp__D_Continental python3 $A/rerun_models.py main
+M3|any|59/144||PA_ONLY=Spatial-TempStrat__station_temp__Cold python3 $A/rerun_models.py main
+M6|any|38/90||PA_ONLY=Spatial-ClimStrat__station_temp__B_Arid python3 $A/rerun_models.py main
+M5|any|37/87||PA_ONLY=Spatial-TempStrat__station_temp__Hot python3 $A/rerun_models.py main
+LGB2|cpu|-/438||PA_ONLY=$(python3 $A/algo_comparison.py --list | grep LightGBM | sed -n 2p) python3 $A/algo_comparison.py
+M28|any|151/384||PA_ONLY=Temporal-ClimStrat__temp_error__D_Continental python3 $A/rerun_models.py main
+M12|any|126/320||PA_ONLY=Spatial-National__temp_error__National python3 $A/rerun_models.py main
+M27|any|116/293||PA_ONLY=Temporal-ClimStrat__temp_error__C_Temperate python3 $A/rerun_models.py main
+M24|any|115/289||PA_ONLY=Temporal-TempStrat__temp_error__Normal python3 $A/rerun_models.py main
+LGB1|cpu|-/272||PA_ONLY=$(python3 $A/algo_comparison.py --list | grep LightGBM | sed -n 1p) python3 $A/algo_comparison.py
+M21|any|102/256||PA_ONLY=Temporal-ClimStrat__station_temp__D_Continental python3 $A/rerun_models.py main
+LGB3|cpu|-/237||PA_ONLY=$(python3 $A/algo_comparison.py --list | grep LightGBM | sed -n 3p) python3 $A/algo_comparison.py
+M9|any|94/235||PA_ONLY=Spatial-TempStrat__temp_error__Cold python3 $A/rerun_models.py main
+M10|any|94/235||PA_ONLY=Spatial-TempStrat__temp_error__Normal python3 $A/rerun_models.py main
+M23|any|83/208||PA_ONLY=Temporal-TempStrat__temp_error__Cold python3 $A/rerun_models.py main
+M17|any|80/198||PA_ONLY=Temporal-TempStrat__station_temp__Normal python3 $A/rerun_models.py main
+M20|any|78/195||PA_ONLY=Temporal-ClimStrat__station_temp__C_Temperate python3 $A/rerun_models.py main
+M16|any|74/185||PA_ONLY=Temporal-TempStrat__station_temp__Cold python3 $A/rerun_models.py main
+S_grouped_strat|any|73/181|M3 M4 M5 M6 M7 M8|python3 $A/rerun_models.py grouped_strat
+M14|any|67/164||PA_ONLY=Spatial-ClimStrat__temp_error__C_Temperate python3 $A/rerun_models.py main
+M19|any|56/137||PA_ONLY=Temporal-ClimStrat__station_temp__B_Arid python3 $A/rerun_models.py main
+G10|cpu|-/132||PA_JOB=10 python3 $A/generalization_experiments.py
+M11|any|54/131||PA_ONLY=Spatial-TempStrat__temp_error__Hot python3 $A/rerun_models.py main
+M26|any|54/131||PA_ONLY=Temporal-ClimStrat__temp_error__B_Arid python3 $A/rerun_models.py main
+M15|any|52/127||PA_ONLY=Spatial-ClimStrat__temp_error__D_Continental python3 $A/rerun_models.py main
+G7|cpu|-/125||PA_JOB=7 python3 $A/generalization_experiments.py
+G8|cpu|-/117||PA_JOB=8 python3 $A/generalization_experiments.py
+M25|any|48/117||PA_ONLY=Temporal-TempStrat__temp_error__Hot python3 $A/rerun_models.py main
+G18|cpu|-/116||PA_JOB=18 python3 $A/generalization_experiments.py
+SHAP|cpu|-/113|M3 M4 M5 M9 M10 M11|python3 $A/shap_export.py
+M18|any|46/110||PA_ONLY=Temporal-TempStrat__station_temp__Hot python3 $A/rerun_models.py main
+G2|cpu|-/108||PA_JOB=2 python3 $A/generalization_experiments.py
+M13|any|44/107||PA_ONLY=Spatial-ClimStrat__temp_error__B_Arid python3 $A/rerun_models.py main
+G20|cpu|-/104||PA_JOB=20 python3 $A/generalization_experiments.py
+G6|cpu|-/102||PA_JOB=6 python3 $A/generalization_experiments.py
+G16|cpu|-/102||PA_JOB=16 python3 $A/generalization_experiments.py
+S_split|any|41/97||python3 $A/split_protocols.py
+G19|cpu|-/96||PA_JOB=19 python3 $A/generalization_experiments.py
+G9|cpu|-/90||PA_JOB=9 python3 $A/generalization_experiments.py
+G17|cpu|-/65||PA_JOB=17 python3 $A/generalization_experiments.py
+G12|cpu|-/63||PA_JOB=12 python3 $A/generalization_experiments.py
+G5|cpu|-/60||PA_JOB=5 python3 $A/generalization_experiments.py
+G15|cpu|-/60||PA_JOB=15 python3 $A/generalization_experiments.py
+S_capacity|any|20/43|M1 M2 M3 M4 M5 M6 M7 M8|python3 $A/capacity_curves.py
+S_no_reanalysis|any|15/29|M1 S_split|python3 $A/no_reanalysis_test.py
+G11|cpu|-/20||PA_JOB=11 python3 $A/generalization_experiments.py
+G4|cpu|-/18||PA_JOB=4 python3 $A/generalization_experiments.py
+G1|cpu|-/17||PA_JOB=1 python3 $A/generalization_experiments.py
+G14|cpu|-/16||PA_JOB=14 python3 $A/generalization_experiments.py
+RF4|cpu|-/16||PA_ONLY=$(python3 $A/rf_comparison.py --list | sed -n 4p) python3 $A/rf_comparison.py
+RF3|cpu|-/15||PA_ONLY=$(python3 $A/rf_comparison.py --list | sed -n 3p) python3 $A/rf_comparison.py
+G13|cpu|-/12||PA_JOB=13 python3 $A/generalization_experiments.py
+RF1|cpu|-/11||PA_ONLY=$(python3 $A/rf_comparison.py --list | sed -n 1p) python3 $A/rf_comparison.py
+RF2|cpu|-/11||PA_ONLY=$(python3 $A/rf_comparison.py --list | sed -n 2p) python3 $A/rf_comparison.py
+G3|cpu|-/9||PA_JOB=3 python3 $A/generalization_experiments.py
+S_featcorr|cpu|-/10||python3 $A/feature_correlation.py

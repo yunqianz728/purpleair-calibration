@@ -11,14 +11,14 @@ The result is reported in SI Section S11, summarized in the fourth limitation of
 Input : PA_PARQUET and <PA_OUT>/nlcd_points.csv (falls back to the default results directory,
         since NLCD imperviousness does not depend on the tuning budget)
 Output: <PA_OUT>/bias_vs_impervious_gap.json
-Usage : PA_PARQUET=... PA_OUT=analysis_R1/results50 python3 analysis_R1/bias_vs_impervious_gap.py
+Usage : PA_PARQUET=... PA_OUT=paper/results python3 paper/analysis/bias_vs_impervious_gap.py
 """
 import json, os
 import numpy as np, pandas as pd
 from scipy.stats import linregress
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = os.environ.get('PA_OUT') or os.path.join(HERE, 'results')
+BASE = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')
 PARQUET = os.environ['PA_PARQUET']
 
 
@@ -29,7 +29,7 @@ def main():
 
     nlcd = os.path.join(BASE, 'nlcd_points.csv')
     if not os.path.exists(nlcd):
-        nlcd = os.path.join(HERE, 'results', 'nlcd_points.csv')
+        nlcd = os.path.join(HERE, '..', 'results', 'nlcd_points.csv')
     nl = pd.read_csv(nlcd, dtype={'id': str})
     nl = nl[nl.impervious_pct.between(0, 100)]          # drop the layer's NoData sentinels
     sen = nl[nl.kind == 'sensor'].set_index('id')['impervious_pct']
@@ -48,8 +48,9 @@ def main():
 
     out = {'n_pairs': int(len(g)), 'gap_median_pct_points': round(float(g.gap.median()), 1)}
     for lab, col in [('all hours', 'bias_all'), ('night 00-05', 'bias_night')]:
-        r = linregress(g.gap, g[col])
-        out[lab] = {'slope_C_per_10pp': round(float(r.slope * 10), 3),
+        gg = g.dropna(subset=[col])          # a pair with no record in these hours has no bias for them
+        r = linregress(gg.gap, gg[col])
+        out[lab] = {'n_pairs': int(len(gg)), 'slope_C_per_10pp': round(float(r.slope * 10), 3),
                     'se_per_10pp': round(float(r.stderr * 10), 3),
                     'p': round(float(r.pvalue), 3), 'r': round(float(r.rvalue), 3),
                     'intercept_C': round(float(r.intercept), 2)}

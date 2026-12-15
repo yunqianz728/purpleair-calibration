@@ -15,16 +15,16 @@ Three factors, crossed (4 variants):
 Tuning: Optuna TPE (seed 42), 20 trials, same search space as the main run; for speed each trial is fitted
 on a random third of the inner-training rows (hourly rows are strongly autocorrelated); early stopping
 on the grouped validation sensors; final model refit on all outer-training rows.
-Usage: python3 analysis_R1/generalization_experiments.py
+Usage: python3 paper/analysis/generalization_experiments.py
 """
-import json, os, time
+import json, os, subprocess, sys, time
 import numpy as np, pandas as pd, optuna, xgboost as xgb
 from sklearn.model_selection import GroupKFold, GroupShuffleSplit
-from rerun_models import load, metrics, FEATURES, OUT, SEED, N_JOBS, N_TRIALS, log, MAX_DEPTH, MAX_TREES, ES_ROUNDS, WIDE, run_study
+from rerun_models import load, metrics, FEATURES, MAIN, OUT, SEED, N_JOBS, N_TRIALS, log, MAX_DEPTH, MAX_TREES, ES_ROUNDS, WIDE, run_study
 
 EXP = os.path.join(OUT, 'generalization'); os.makedirs(EXP, exist_ok=True)
 DROP = ['sensor_lat', 'sensor_lon', 'elevation_sensor', 'sensor_tcc', 'life', 'year', 'temp_life_interaction_sensor']
-FEATSETS = {'full': FEATURES['Temporal'], 'reduced': [f for f in FEATURES['Temporal'] if f not in DROP]}
+FEATSETS = {'full': FEATURES[MAIN], 'reduced': [f for f in FEATURES[MAIN] if f not in DROP]}
 VARIANTS = [('full', 'all'), ('reduced', 'all'), ('full', 'qc'), ('reduced', 'qc')]
 QC_R_DAILY = 0.8
 TARGET = 'station temperature'
@@ -100,7 +100,15 @@ def main():
             lock = fpath + '.lock'
             if job:
                 if os.path.exists(lock) and time.time() - os.path.getmtime(lock) < 7200:
-                    log(f'{name} fold {k}: claimed by another job, skipping'); continue
+                    # A preempted or failed job leaves a fresh lock behind. It is honoured only while its
+                    # holder still runs (and is not this job, requeued under the same id); a job that
+                    # skips a fold exits non-zero so that the fold is never recorded as done (2026-12-14).
+                    holder = open(lock).read().strip(); me = os.environ.get('SLURM_JOB_ID', 'local')
+                    alive = holder != me and subprocess.run(['squeue', '-h', '-j', holder], capture_output=True,
+                                                            text=True).stdout.strip() != ''
+                    if alive:
+                        log(f'{name} fold {k}: claimed by running job {holder}, skipping'); sys.exit(3)
+                    log(f'{name} fold {k}: lock of job {holder}, which no longer runs, taken over')
                 open(lock, 'w').write(os.environ.get('SLURM_JOB_ID', 'local'))
             t0 = time.time()
             if qc == 'qc':

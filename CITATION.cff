@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "PurpleAir Temperature Sensor Calibration"
-version: 2.1.1
-date-released: 2026-11-14
+version: 3.0.0
+date-released: 2026-12-14
 doi: 10.5281/zenodo.18463819
 url: "https://github.com/yunqianz728/purpleair-calibration"
 repository-code: "https://github.com/yunqianz728/purpleair-calibration"
@@ -32,10 +32,13 @@ keywords:
   - "SHAP analysis"
 abstract: >
   A machine learning framework for calibrating PurpleAir temperature
-  sensors using a single national XGBoost model with temporal features.
-  The released 63-feature model achieves mean absolute error of 0.78°C and
-  R-squared of 0.987 on the held-out test set. The study includes 797,744
-  hourly observations from 31 U.S. states.
+  sensors against HadISD reference stations. The study pairs 770,252
+  hourly observations from 92 sensors and 67 stations in 30 U.S. states.
+  Uncalibrated sensors read 5.2°C too warm on average. A single national
+  XGBoost model with the 26 features of the current hour achieves a mean
+  absolute error of 0.50°C and R-squared of 0.995 on the held-out test
+  set. The repository holds the paired dataset, the model training and
+  evaluation code, and the results the manuscript reports.
 preferred-citation:
   type: article
   authors:

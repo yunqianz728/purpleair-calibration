@@ -1,0 +1,13 @@
+sensor: |SRTM - stored elev| median 0.0 m, within 2 m 91/91; |GFC - stored tcc| exact 62/92, within 5 68
+station: |SRTM - stored elev| median 1.9 m, within 2 m 49/91; |GFC - stored tcc| exact 80/92, within 5 82
+used 92 re-derived: |delev|<=20: 88  |dtcc|<=20: 88  both: 86 of 91
+
+candidate sensors (unpaired, within 3 km): 1149  no SRTM (north of 60N): 60
+  pass elevation: 755  pass canopy: 994  pass both (with one station): 680
+  of those passing all three criteria:
+    stopped reporting before May 2025 (not returned by a query that keeps only sensors seen in the last 7 days): 259
+    still reporting in May 2025 or later: 421
+    stopped before 2023-06 (little overlap with the period): 70
+    days on PurpleAir within the study period, quartiles: [285.0, 670.0, 942.0]
+    with >= 90 days in the period: 626 ; still reporting May 2025+ and >= 90 days: 397
+    at stations: 246

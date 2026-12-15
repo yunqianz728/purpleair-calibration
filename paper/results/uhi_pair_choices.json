@@ -1,0 +1,20 @@
+{
+ "n_stations": 13,
+ "n_stations_with_several_pairs": 7,
+ "n_choices": 2160,
+ "raw": {
+  "slope_C_per_10pct_min": 0.332,
+  "slope_C_per_10pct_median": 0.467,
+  "slope_C_per_10pct_max": 0.582,
+  "share_positive_%": 100.0,
+  "share_p_below_0.05_%": 32.3
+ },
+ "calibrated": {
+  "slope_C_per_10pct_min": 0.362,
+  "slope_C_per_10pct_median": 0.527,
+  "slope_C_per_10pct_max": 0.667,
+  "share_positive_%": 100.0,
+  "share_p_below_0.05_%": 53.9
+ },
+ "share_calibrated_slope_not_smaller_%": 100.0
+}

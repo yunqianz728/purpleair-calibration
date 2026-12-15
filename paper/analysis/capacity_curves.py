@@ -12,7 +12,7 @@ Only training and validation rows are used (the 64/16 part of the 64/16/20 split
 touched. Each stratified model is scored on the validation rows in its stratum; because the strata
 partition those rows, the pooled stratified curve covers exactly the rows of the national curve.
 
-Usage: PA_PARQUET=paper/analysis/train.parquet PA_OUT=paper/results_wide python3 paper/analysis/capacity_curves.py
+Usage: PA_PARQUET=paper/analysis/train.parquet PA_OUT=paper/results python3 paper/analysis/capacity_curves.py
 Writes <PA_OUT>/capacity_curves.json, one stratum at a time, and resumes from it if stopped.
 """
 import json, os, time
@@ -22,7 +22,7 @@ import rerun_models as R
 
 PARAMS = dict(subsample=0.7536, colsample_bytree=0.9407, reg_alpha=9.644, reg_lambda=8.150,
               min_child_weight=3, max_depth=12, learning_rate=0.05, n_estimators=20000)
-FEATURES, TARGET = 'Temporal', 'station temperature'
+FEATURES, TARGET = R.MAIN, 'station temperature'
 
 
 def main():

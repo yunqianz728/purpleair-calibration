@@ -1,0 +1,130 @@
+{
+ "night_hours": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "min_impervious_gap_pts": 5,
+ "n_sensors_total": 89,
+ "n_sensors_qc_flagged": 2,
+ "n_sensors_used": 85,
+ "impervious_median": {
+  "sensor": 63.0,
+  "station": 18.0,
+  "contrast": 37.0
+ },
+ "A_across_sensors_zone_demeaned": {
+  "raw": {
+   "slope_C_per_10pct": -0.057,
+   "se_per_10pct": 0.062,
+   "t": -0.91,
+   "r": -0.1,
+   "n": 85
+  },
+  "calibrated": {
+   "slope_C_per_10pct": 0.025,
+   "se_per_10pct": 0.048,
+   "t": 0.52,
+   "r": 0.058,
+   "n": 85
+  },
+  "note": "each sensor referenced to a different station; weak in both -- see docstring"
+ },
+ "A_including_qc_flagged": {
+  "raw": {
+   "slope_C_per_10pct": -0.068,
+   "se_per_10pct": 0.061,
+   "t": -1.1,
+   "r": -0.119,
+   "n": 87
+  },
+  "calibrated": {
+   "slope_C_per_10pct": 0.014,
+   "se_per_10pct": 0.047,
+   "t": 0.3,
+   "r": 0.032,
+   "n": 87
+  }
+ },
+ "B_within_station_all_pairs": {
+  "n_pairs": 28,
+  "n_stations": 13,
+  "median_abs_raw_diff": 1.164,
+  "median_abs_cal_diff": 1.12,
+  "raw_vs_impervious": {
+   "slope_C_per_10pct": 0.23,
+   "se_per_10pct": 0.19,
+   "t": 1.21,
+   "r": 0.231,
+   "n": 28
+  },
+  "calibrated_vs_impervious": {
+   "slope_C_per_10pct": 0.279,
+   "se_per_10pct": 0.188,
+   "t": 1.49,
+   "r": 0.28,
+   "n": 28
+  },
+  "corr_raw_calibrated": 0.938,
+  "sign_agreement_%": 85.7
+ },
+ "B_within_station_one_per_station": {
+  "n_pairs": 13,
+  "n_stations": 13,
+  "median_abs_raw_diff": 1.357,
+  "median_abs_cal_diff": 1.207,
+  "raw_vs_impervious": {
+   "slope_C_per_10pct": 0.507,
+   "se_per_10pct": 0.221,
+   "t": 2.29,
+   "r": 0.568,
+   "n": 13
+  },
+  "calibrated_vs_impervious": {
+   "slope_C_per_10pct": 0.62,
+   "se_per_10pct": 0.199,
+   "t": 3.12,
+   "r": 0.685,
+   "n": 13
+  },
+  "corr_raw_calibrated": 0.927,
+  "sign_agreement_%": 92.3
+ },
+ "B_including_qc_flagged": {
+  "n_pairs": 29,
+  "n_stations": 14,
+  "median_abs_raw_diff": 1.184,
+  "median_abs_cal_diff": 1.149,
+  "raw_vs_impervious": {
+   "slope_C_per_10pct": 0.286,
+   "se_per_10pct": 0.209,
+   "t": 1.37,
+   "r": 0.255,
+   "n": 29
+  },
+  "calibrated_vs_impervious": {
+   "slope_C_per_10pct": 0.315,
+   "se_per_10pct": 0.193,
+   "t": 1.63,
+   "r": 0.3,
+   "n": 29
+  },
+  "corr_raw_calibrated": 0.937,
+  "sign_agreement_%": 86.2
+ },
+ "urban_vs_rural_sensors": {
+  "n_urban": 58,
+  "n_rural": 27,
+  "raw_night_anomaly": {
+   "urban": 4.972,
+   "rural": 5.124
+  },
+  "calibrated_night_anomaly": {
+   "urban": 0.147,
+   "rural": -0.086
+  }
+ }
+}

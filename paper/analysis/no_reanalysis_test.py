@@ -13,12 +13,12 @@ Each reference is refitted here with the same hyperparameters and all 63 feature
 fits of a pair differ only in the feature set.
 
 Output: <PA_OUT>/no_reanalysis_test.json
-Usage : PA_PARQUET=paper/analysis/train.parquet PA_OUT=paper/results_wide PA_SEARCH=wide \
+Usage : PA_PARQUET=paper/analysis/train.parquet PA_OUT=paper/results PA_SEARCH=wide \
         python3 paper/analysis/no_reanalysis_test.py
 """
 import json, os, time
 import numpy as np, xgboost as xgb
-from rerun_models import load, metrics, splits, FEATURES, OUT, SEED, N_JOBS
+from rerun_models import load, metrics, splits, FEATURES, MAIN, OUT, SEED, N_JOBS
 from split_protocols import chrono_split
 
 TARGET = 'station temperature'
@@ -38,14 +38,14 @@ def fit_score(df, feats, params, tr, te):
 
 def main():
     df = load().reset_index(drop=True)
-    full = FEATURES['Temporal']
-    missing = [f for f in REANALYSIS if f not in full]
-    assert not missing, f'not in the feature set: {missing}'
+    full = FEATURES[MAIN]
+    removed = [f for f in REANALYSIS if f in full]      # the Spatial set has no lagged or summed radiation
+    assert MAIN != 'Temporal' or removed == REANALYSIS, 'a reanalysis predictor is missing from the feature set'
     sensor_only = [f for f in full if f not in REANALYSIS]
-    out = {'n_features': {'all': len(full), 'without_reanalysis': len(sensor_only)}, 'removed': REANALYSIS}
+    out = {'n_features': {'all': len(full), 'without_reanalysis': len(sensor_only)}, 'removed': removed}
     path = os.path.join(OUT, 'no_reanalysis_test.json')
 
-    rnd = json.load(open(os.path.join(OUT, 'models', 'Temporal-National__station_temp__National.json')))['best_params']
+    rnd = json.load(open(os.path.join(OUT, 'models', f'{MAIN}-National__station_temp__National.json')))['best_params']
     tr, _, _, te = splits(df)
     pos = df.index.get_indexer
     chrono = json.load(open(os.path.join(OUT, 'split_protocols', 'chrono.json')))['best_params']

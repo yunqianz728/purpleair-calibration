@@ -6,14 +6,14 @@ three columns instead of ninety-nine. The two hold identical data -- this writes
 and checks that the column set survives the round trip.
 
 Input : data/training_data_with_classification.csv.gz
-Output: analysis_R1/train.parquet  (or $PA_PARQUET)
-Usage : python3 analysis_R1/make_parquet.py
+Output: paper/analysis/train.parquet  (or $PA_PARQUET)
+Usage : python3 paper/analysis/make_parquet.py
 """
 import os
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CSV = os.environ.get('PA_CSV', os.path.join(HERE, '..', 'data', 'training_data_with_classification.csv.gz'))
+CSV = os.environ.get('PA_CSV', os.path.join(HERE, '..', '..', 'data', 'training_data_with_classification.csv.gz'))
 OUT = os.environ.get('PA_PARQUET', os.path.join(HERE, 'train.parquet'))
 
 

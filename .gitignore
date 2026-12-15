@@ -51,6 +51,8 @@ ZENODO_RECORD_ID.txt
 data/raw/
 data/processed/
 results/
+!/paper/results/
+/paper/results/queue/
 logs/
 optuna_studies/
 *.db
@@ -66,6 +68,18 @@ test_calibration_results.csv
 # Local agent instructions (contains machine-specific paths)
 AGENTS.md
 
-# rssi downloads from paper/analysis/fetch_rssi.py (PurpleAir data; fetch with your own key)
+# downloads from paper/analysis/fetch_rssi.py (PurpleAir data; fetch with your own key)
 paper/analysis/rssi/raw/
 paper/analysis/rssi/fetch_log.csv
+paper/analysis/pressure*/
+
+# The paired dataset is a release asset, not a tracked file (see data/README.md)
+data/*.csv.gz
+data/*.csv.gz.sha256
+
+# Written into paper/results by a rerun: predictions, boosters, search journals
+paper/results/**/*.ubj
+paper/results/**/*.npy
+paper/results/**/*.npz
+paper/results/**/studies/
+paper/results/**/rerun.log

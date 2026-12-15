@@ -12,13 +12,13 @@ fetches only the tiles containing the points we ask for, so nothing is downloade
 Input : PA_PARQUET for the sensor and station coordinates, and
         <PA_OUT>/selected_vs_unselected_stations.csv for the non-selected sample
 Output: <PA_OUT>/lcz_points.csv and lcz_summary.json
-Usage : PA_PARQUET=... PA_OUT=analysis_R1/results50 python3 analysis_R1/lcz_points.py
+Usage : PA_PARQUET=... PA_OUT=paper/results python3 paper/analysis/lcz_points.py
 """
 import json, os, sys, time
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = os.environ.get('PA_OUT') or os.path.join(HERE, 'results')
+BASE = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')
 PARQUET = os.environ['PA_PARQUET']
 URL = os.environ.get('PA_LCZ_TIF',
                      '/vsicurl/https://zenodo.org/records/8419340/files/lcz_filter_v3.tif')
@@ -60,11 +60,16 @@ def main():
     done = {}
     if os.path.exists(out_csv):
         prev = pd.read_csv(out_csv, dtype={'id': str})
-        done = {(r.kind, r.id): r._asdict() for r in prev.itertuples()}
-        print(f'  resuming: {len(done)} points already sampled', flush=True)
+        # A failed tile request can come back as 0 (no class) instead of raising an error, so a point
+        # without a class is not trusted: it is read again on every run. Run the script twice; a point
+        # that is still unclassified the second time lies outside the map (open water, small islands).
+        done = {(r.kind, r.id): r._asdict() for r in prev.itertuples() if pd.notna(r.lcz)}
+        print(f'  resuming: {len(done)} points already classified', flush=True)
 
     rows, t0, failed = [], time.time(), 0
-    with rasterio.open(URL) as src:
+    import contextlib
+    need = any((k, i) not in done for k, i, _, _ in pts)      # the map is opened only if a point is still to be read
+    with (rasterio.open(URL) if need else contextlib.nullcontext()) as src:
         for n, (kind, pid, lon, lat) in enumerate(pts, 1):
             if (kind, pid) in done:
                 rows.append({k: v for k, v in done[(kind, pid)].items() if k != 'Index'})

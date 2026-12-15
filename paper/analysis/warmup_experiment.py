@@ -17,15 +17,15 @@ Protocol
 
 Writes results/warmup/summary.json (overall, per-zone and per-sensor metrics for each N) and, per N,
 the predictions needed for figures.
-Usage: python3 analysis_R1/warmup_experiment.py
+Usage: python3 paper/analysis/warmup_experiment.py
 """
 import json, os, time
 import numpy as np, pandas as pd, xgboost as xgb
 from sklearn.model_selection import GroupKFold
-from rerun_models import load, metrics, FEATURES, OUT, SEED, N_JOBS, log
+from rerun_models import load, metrics, FEATURES, MAIN, OUT, SEED, N_JOBS, log
 
 WU = os.path.join(OUT, 'warmup'); os.makedirs(WU, exist_ok=True)
-FEATS = FEATURES['Temporal']
+FEATS = FEATURES[MAIN]
 TARGET = 'station temperature'
 WINDOW = 90                      # evaluation starts after this day of each sensor's own record
 WARMUPS = [0, 7, 14, 30, 90]     # days of the test sensor's own labelled data added to training
@@ -40,7 +40,7 @@ def main():
     y = df[TARGET].values; w = df['Wsample'].values
     groups = df['sensor_id'].values
     X = df[FEATS]
-    best = json.load(open(os.path.join(OUT, 'models', 'Temporal-National__station_temp__National.json')))['best_params']
+    best = json.load(open(os.path.join(OUT, 'models', f'{MAIN}-National__station_temp__National.json')))['best_params']
     folds = list(GroupKFold(n_splits=5).split(df, groups=groups))
     log(f'warmup: {int(span.gt(WINDOW).sum())} sensors with span > {WINDOW}d, '
         f'{int((long_enough & (day >= WINDOW)).sum())} evaluation rows, params {best}')

@@ -28,20 +28,23 @@ Join: as in rssi_test.py (PurpleAir hour = paired time_utc - 1 h, verified by fe
 Input : PA_PARQUET, paper/analysis/pressure/raw/*.csv, paper/analysis/rssi/verify_time.json,
         <PA_OUT>/models/Temporal-National__station_temp__National.json, <PA_OUT>/rssi_test.json
 Output: <PA_OUT>/pressure_test.json
-Usage : PA_PARQUET=paper/analysis/train.parquet PA_OUT=paper/results_wide python3 paper/analysis/pressure_test.py
+Usage : PA_PARQUET=paper/analysis/train.parquet PA_OUT=paper/results python3 paper/analysis/pressure_test.py
 """
 import glob, json, os, sys, time
 import numpy as np, pandas as pd, xgboost as xgb
 from sklearn.model_selection import GroupKFold, train_test_split
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results_wide')
+OUT = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')
 PARQUET = os.environ['PA_PARQUET']
 AVG_MIN = int(os.environ.get('PA_PRESSURE_AVG', 1440))
 RAW = os.environ.get('PA_PRESSURE_RAW') or os.path.join(
     HERE, 'pressure' if AVG_MIN == 60 else f'pressure_{AVG_MIN}min', 'raw')
-FEATS = json.load(open(os.path.join(HERE, 'feature_sets.json')))['TEMPORAL_FEATURES']
-TARGET, SEED, N_JOBS = 'station temperature', 42, 8
+MAIN = os.environ.get('PA_MAIN', 'Temporal')      # feature set of the main model (Temporal or Spatial)
+# PA_DEVICE=cuda fits on a GPU, as the leave-sensors-out test of the main run does, so the baseline here is that fit
+DEV = {'device': os.environ['PA_DEVICE']} if os.environ.get('PA_DEVICE') else {}
+FEATS = json.load(open(os.path.join(HERE, os.environ.get('PA_FEATURE_SETS', 'feature_sets.json'))))[MAIN.upper() + '_FEATURES']
+TARGET, SEED, N_JOBS = 'station temperature', 42, int(os.environ.get('PA_N_JOBS', 8))
 VALID = (500.0, 1100.0)      # hPa; anything outside is a faulty reading
 
 
@@ -134,13 +137,13 @@ def main():
                                   'median_abs_diff_hPa': round(float((ok.p - ok.p_std_atm).abs().median()), 1)}}
     print(json.dumps(out, indent=1), flush=True)
 
-    best = json.load(open(os.path.join(OUT, 'models', 'Temporal-National__station_temp__National.json')))['best_params']
+    best = json.load(open(os.path.join(OUT, 'models', f'{MAIN}-National__station_temp__National.json')))['best_params']
     ref = json.load(open(os.path.join(OUT, 'rssi_test.json')))
     variants = {'+pressure': FEATS + ['pressure'], '+pressure_anom': FEATS + ['pressure_anom']}
     y = df[TARGET].values
 
     def fit(feats, a):
-        m = xgb.XGBRegressor(**best, objective='reg:squarederror', tree_method='hist', random_state=SEED, n_jobs=N_JOBS)
+        m = xgb.XGBRegressor(**best, objective='reg:squarederror', tree_method='hist', random_state=SEED, n_jobs=N_JOBS, **DEV)
         m.fit(df.iloc[a][feats], df.iloc[a][TARGET], sample_weight=df.iloc[a]['Wsample'], verbose=False)
         return m
 

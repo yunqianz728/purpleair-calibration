@@ -27,5 +27,5 @@ for kind, tab, la, lo, key in [('sensor', sens, 'sensor_lat', 'sensor_lon', 'sen
                      'nlcd_class': q('NLCD_2021_Land_Cover_L48', r[la], r[lo]),
                      **({'MainGroup': r['MainGroup'], 'state': r['state']} if kind == 'sensor' else {'station_name': r['station_name']})})
         time.sleep(0.3)
-pd.DataFrame(rows).to_csv('analysis_R1/results/nlcd_points.csv', index=False)
+pd.DataFrame(rows).to_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'results', 'nlcd_points.csv'), index=False)
 print('saved', len(rows))

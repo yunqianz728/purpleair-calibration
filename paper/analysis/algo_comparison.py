@@ -101,10 +101,27 @@ def run(name, df):
     if done:
         st.sampler = optuna.samplers.TPESampler(seed=SEED + 1000 + len(done))
     t0 = time.time()
+    helper = os.environ.get('PA_TRIALS_ONLY')
+    if helper:
+        # one of several processes adding trials to the same journal (cluster/nocut_lgb_parallel.sbatch): each
+        # has its own sampler seed and stops once N_TRIALS trials are finished or running; the final fit is
+        # left to a normal run afterwards, which then finds the trials done
+        from optuna.study import MaxTrialsCallback
+        from optuna.trial import TrialState
+        st.sampler = optuna.samplers.TPESampler(seed=SEED + 2000 + 100 * int(helper) + len(done))
+        st.optimize(objective, n_trials=N_TRIALS,
+                    callbacks=[MaxTrialsCallback(N_TRIALS, states=(TrialState.COMPLETE, TrialState.RUNNING)),
+                               lambda s, t: log(f'{name} helper {helper} trial {t.number}: val {t.value} ({time.time() - t0:.0f}s)')])
+        return
     st.optimize(objective, n_trials=max(0, N_TRIALS - len(done)),
                 callbacks=[lambda s, t: log(f'{name} trial {len(s.trials)}: val {t.value} ({time.time() - t0:.0f}s)')])
-    best = dict(st.best_params)
-    rounds = st.best_trial.user_attrs['best_iteration']
+    # only the first N_TRIALS finished trials count: a job restarted after a node failure can leave more
+    # in the study when the first process was still running
+    kept = sorted((t for t in st.trials if t.state == optuna.trial.TrialState.COMPLETE),
+                  key=lambda t: t.number)[:N_TRIALS]
+    bt = min(kept, key=lambda t: t.value)
+    best = dict(bt.params)
+    rounds = bt.user_attrs['best_iteration']
     if algo == 'LightGBM':
         best['n_estimators'] = rounds
     else:
@@ -114,7 +131,7 @@ def run(name, df):
     res = {'name': name, 'algorithm': algo, 'features': fs, 'target': tk, 'n_features': len(feats),
            'test': metrics(y.loc[te].values, m.predict(X.loc[te])), 'best_params': best,
            'trials': [{'trial': t.number, 'val_MAE': t.value, 'best_iteration': t.user_attrs.get('best_iteration'), **t.params}
-                      for t in st.trials if t.state == optuna.trial.TrialState.COMPLETE],
+                      for t in kept],
            'seconds': round(time.time() - t0)}
     json.dump(res, open(os.path.join(D, name + '.json'), 'w'), indent=1)
     log(f"{name}: test MAE {res['test']['MAE']:.4f} RMSE {res['test']['RMSE']:.4f}")

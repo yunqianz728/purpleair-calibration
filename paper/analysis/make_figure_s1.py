@@ -22,7 +22,7 @@ follow the same rule as before, stretched from 20 trials to the 50 that were run
 original size.
 
 Output: figures/figureS1_convergence_real.{png,pdf} and <PA_OUT>/figures/figureS1_caption_numbers.json
-Usage : PA_OUT=analysis_R1/results50 python3 analysis_R1/make_figure_s1.py
+Usage : PA_OUT=paper/results python3 paper/analysis/make_figure_s1.py
 """
 import json, os
 import numpy as np
@@ -34,7 +34,7 @@ warnings.filterwarnings('ignore')
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-BASE = os.environ.get('PA_OUT') or os.path.join(HERE, 'results')
+BASE = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')
 M = os.path.join(BASE, 'models')
 CONFIG = 'Spatial-ClimStrat__temp_error__'
 
@@ -80,7 +80,7 @@ ax.axvspan(n_trials - 4.5, n_trials + 0.5, alpha=0.12, color='#90EE90', zorder=0
 ax.plot(trials, mae_continental, 'o-', linewidth=2.8, markersize=8,
         color='#2E86AB', markerfacecolor='#3A5BA0',
         markeredgewidth=1.5, markeredgecolor='white',
-        label='Continental (Cold) - Primary Model', zorder=3)
+        label='Continental zone (Spatial-ClimStrat)', zorder=3)
 
 # phase label boxes, same style as the original
 y_lo, y_hi = None, None   # filled after the limits are set

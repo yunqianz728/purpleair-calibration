@@ -1,0 +1,38 @@
+{
+ "sensor": {
+  "n": 92,
+  "n_classified": 92,
+  "pct_built": 76.1,
+  "top": {
+   "LCZ 6 open low-rise": 47,
+   "LCZ 8 large low-rise": 16,
+   "LCZ D low plants": 13,
+   "LCZ A dense trees": 3,
+   "LCZ F bare soil or sand": 3
+  }
+ },
+ "station not used": {
+  "n": 500,
+  "n_classified": 488,
+  "pct_built": 6.6,
+  "top": {
+   "LCZ D low plants": 324,
+   "LCZ F bare soil or sand": 47,
+   "LCZ B scattered trees": 42,
+   "LCZ A dense trees": 18,
+   "LCZ 9 sparsely built": 17
+  }
+ },
+ "station used": {
+  "n": 67,
+  "n_classified": 67,
+  "pct_built": 10.4,
+  "top": {
+   "LCZ D low plants": 44,
+   "LCZ F bare soil or sand": 9,
+   "LCZ 6 open low-rise": 4,
+   "LCZ 8 large low-rise": 3,
+   "LCZ E bare rock or paved": 3
+  }
+ }
+}

@@ -26,18 +26,19 @@ Two framings, which answer different questions:
 Sensors failing the a-priori QC rule of generalization_experiments.py (daily-mean correlation with the
 station < 0.8: not tracking ambient temperature at all) are excluded from the headline numbers and
 reported separately, because their between-sensor differences reflect malfunction, not land cover.
-Usage: python3 analysis_R1/uhi_preservation.py
+Usage: python3 paper/analysis/uhi_preservation.py
 """
 import json, os, itertools
 import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.environ.get('PA_OUT') or os.path.join(HERE, 'results')   # PA_OUT selects the tuning budget
+MAIN = os.environ.get('PA_MAIN', 'Temporal')      # feature set of the main model (Temporal or Spatial)
+OUT = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')   # PA_OUT selects the tuning budget
 NIGHT = [0, 1, 2, 3, 4, 5]
 MIN_GAP = 5          # minimum impervious contrast (percentage points) for a pair to be informative
 MIN_ROWS = 100       # minimum night observations per sensor
 PARQUET = os.environ.get('PA_PARQUET', '')
-CSV = os.path.join(HERE, '..', 'data', 'training_data_with_classification.csv.gz')
+CSV = os.path.join(HERE, '..', '..', 'data', 'training_data_with_classification.csv.gz')
 COLS = ['sensor_id', 'hadisd_station_id', 'station_name', 'hour',
         'sensor temperature', 'station temperature', 'MainGroup']
 
@@ -88,19 +89,19 @@ def pair_stats(w):
 def main():
     df = pd.read_parquet(PARQUET, columns=COLS) if PARQUET and os.path.exists(PARQUET) \
         else pd.read_csv(CSV, low_memory=False, usecols=COLS)
-    df['cal'] = pd.read_parquet(os.path.join(OUT, 'pred_grouped_Temporal.parquet'))['pred'].values
+    df['cal'] = pd.read_parquet(os.path.join(OUT, f'pred_grouped_{MAIN}.parquet'))['pred'].values
     # NLCD imperviousness does not depend on the tuning budget, so it is written once into
     # the default results dir and reused whatever PA_OUT points at
     nlcd = os.path.join(OUT, 'nlcd_points.csv')
     if not os.path.exists(nlcd):
-        nlcd = os.path.join(HERE, 'results', 'nlcd_points.csv')
+        nlcd = os.path.join(HERE, '..', 'results', 'nlcd_points.csv')
     nl = pd.read_csv(nlcd, dtype={'id': str})
     s_imp = nl[nl.kind == 'sensor'].set_index('id')['impervious_pct']       # sensor ids are ints in the
     st_imp = nl[nl.kind == 'station'].set_index('id')['impervious_pct']     # dataset, strings in the CSV
     # as with the NLCD layer, the record-quality screen is budget-independent
     qc = os.path.join(OUT, 'generalization', 'qc_flags.json')
     if not os.path.exists(qc):
-        qc = os.path.join(HERE, 'results', 'generalization', 'qc_flags.json')
+        qc = os.path.join(HERE, '..', 'results', 'generalization', 'qc_flags.json')
     flagged = set(str(s) for s in json.load(open(qc))['flagged_sensors'])
 
     df['sid'] = df['sensor_id'].astype(str)
