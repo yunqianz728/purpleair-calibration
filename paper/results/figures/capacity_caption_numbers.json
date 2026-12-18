@@ -1,0 +1,12 @@
+{
+ "source": "analysis_R1/results_nocut_f26/capacity_curves.json",
+ "rounds": 20000,
+ "national_at_1000": 0.60051,
+ "national_at_end": 0.53416,
+ "tempstrat_pct_at_1000": -1.1875475988462725,
+ "tempstrat_pct_at_end": 3.4500774059861072,
+ "climstrat_pct_at_1000": -4.165145601955301,
+ "climstrat_pct_at_end": -0.08731358009888002,
+ "tempstrat_crossing_round": 1477,
+ "climstrat_crossing_round": null
+}

@@ -15,18 +15,19 @@ Reported for each regime: the raw sensor bias by hour (does the overheating beha
 the air is humid?), the calibrated error from both evaluation protocols, and whether the national
 model's residual depends on humidity within each regime. Sensors failing the a-priori QC rule of
 generalization_experiments.py are excluded from the headline numbers.
-Usage: python3 analysis_R1/humidity_regimes.py
+Usage: python3 paper/analysis/humidity_regimes.py
 """
 import json, os
 import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.environ.get('PA_OUT') or os.path.join(HERE, 'results')   # PA_OUT selects the tuning budget
+MAIN = os.environ.get('PA_MAIN', 'Temporal')      # feature set of the main model (Temporal or Spatial)
+OUT = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')   # PA_OUT selects the tuning budget
 THRESH = 15.0        # C summer mean dewpoint; the observed gap runs 14.3 -> 16.6
 MIN_SUMMER = 200     # minimum JJA observations for a sensor to be classified
 NIGHT, MIDDAY = [0, 1, 2, 3, 4, 5], [11, 12, 13, 14, 15]
 PARQUET = os.environ.get('PA_PARQUET', '')
-CSV = os.path.join(HERE, '..', 'data', 'training_data_with_classification.csv.gz')
+CSV = os.path.join(HERE, '..', '..', 'data', 'training_data_with_classification.csv.gz')
 COLS = ['sensor_id', 'state', 'MainGroup', 'month', 'hour', 'dewpoint_sensor', 'humidity',
         'sensor temperature', 'station temperature', 'sensor_lon']
 
@@ -61,7 +62,7 @@ def main():
     # budget, so it is written once into the default results dir and reused whatever PA_OUT is
     qc = os.path.join(OUT, 'generalization', 'qc_flags.json')
     if not os.path.exists(qc):
-        qc = os.path.join(HERE, 'results', 'generalization', 'qc_flags.json')
+        qc = os.path.join(HERE, '..', 'results', 'generalization', 'qc_flags.json')
     flagged = set(json.load(open(qc))['flagged_sensors'])
 
     summer = df[df.month.isin([6, 7, 8])].groupby('sensor_id').agg(Td=('dewpoint_sensor', 'mean'),
@@ -84,9 +85,9 @@ def main():
 
     d = df[df.regime.notna() & ~df.qc_flagged].copy()
     raw = (d['sensor temperature'] - d['station temperature']).values
-    pl = pd.read_parquet(os.path.join(OUT, 'pred_grouped_Temporal.parquet'))['pred'].values
+    pl = pd.read_parquet(os.path.join(OUT, f'pred_grouped_{MAIN}.parquet'))['pred'].values
     cal_l = pl[d.index.values] - d['station temperature'].values
-    pt = pd.read_parquet(os.path.join(OUT, 'pred_Temporal-National__station_temp__National.parquet'))
+    pt = pd.read_parquet(os.path.join(OUT, f'pred_{MAIN}-National__station_temp__National.parquet'))
     tmap = pd.Series(pt['pred'].values, index=pt['row'].values)
     in_test = d.index.isin(tmap.index)
 

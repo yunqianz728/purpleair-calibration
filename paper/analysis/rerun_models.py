@@ -11,8 +11,8 @@ Protocol (identical for every configuration and target):
   * metrics unweighted (as in the manuscript); every Optuna trial is saved.
 
 Usage:
-  python3 analysis_R1/rerun_models.py main      # 14 configurations x 2 targets
-  python3 analysis_R1/rerun_models.py grouped   # 5-fold leave-sensors-out test of the national models
+  python3 paper/analysis/rerun_models.py main      # 14 configurations x 2 targets
+  python3 paper/analysis/rerun_models.py grouped   # 5-fold leave-sensors-out test of the national models
 """
 import json, os, sys, time
 import numpy as np, pandas as pd, optuna, xgboost as xgb
@@ -21,12 +21,18 @@ from sklearn.model_selection import train_test_split, GroupKFold
 HERE = os.path.dirname(os.path.abspath(__file__))
 # PA_OUT / PA_N_TRIALS let a larger tuning budget be run into its own folder without touching the
 # 20-trial results, so the two budgets can be compared (SI: was 20 trials enough?).
-OUT = os.environ.get('PA_OUT') or os.path.join(HERE, 'results')
+OUT = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')
 os.makedirs(os.path.join(OUT, 'models'), exist_ok=True)
 PARQUET = os.environ.get('PA_PARQUET', '')
-CSV = os.path.join(HERE, '..', 'data', 'training_data_with_classification.csv.gz')
-FEATS = json.load(open(os.path.join(HERE, 'feature_sets.json')))
+CSV = os.path.join(HERE, '..', '..', 'data', 'training_data_with_classification.csv.gz')
+# PA_FEATURE_SETS=<file>: another definition of the two feature sets (feature_sets_27.json drops the six
+# predictors that duplicate another one, feature_sets_26.json also the constant polar indicator); every script that imports FEATURES follows it.
+FEATS = json.load(open(os.path.join(HERE, os.environ.get('PA_FEATURE_SETS', 'feature_sets.json'))))
 FEATURES = {'Temporal': FEATS['TEMPORAL_FEATURES'], 'Spatial': FEATS['SPATIAL_FEATURES']}
+# PA_MAIN=Spatial|Temporal: the feature set of the main model. Every follow-up analysis (unseen sensors by
+# stratum, split protocols, warm-up, added-variable tests, SHAP ...) is run on the models of this set.
+MAIN = os.environ.get('PA_MAIN', 'Temporal')
+assert MAIN in FEATURES, f'PA_MAIN must be Temporal or Spatial, not {MAIN}'
 TARGETS = {'station temperature': 'station_temp', 'temp_error': 'temp_error'}
 SEED, N_TRIALS = 42, int(os.environ.get('PA_N_TRIALS', 20))
 N_JOBS = int(os.environ.get('PA_N_JOBS', 8))
@@ -215,17 +221,17 @@ def run_grouped():
 
 
 def run_grouped_strat():
-    """Leave-sensors-out for the stratified Temporal models (same 5 sensor folds as run_grouped):
+    """Leave-sensors-out for the stratified models of the main feature set (same 5 sensor folds as run_grouped):
     in each fold one model per stratum is trained on the training sensors' rows of that stratum
     (tuned params from the main run) and predicts the held-out sensors' rows of that stratum."""
     df = load(); log(f'grouped_strat: data {df.shape}')
     target = 'station temperature'
-    feats = FEATURES['Temporal']
+    feats = FEATURES[MAIN]
     y = df[target].values
     out = {}
     for strat_type, col, vals in [('TempStrat', 'Temperature class', ['Cold', 'Normal', 'Hot']),
                                   ('ClimStrat', 'MainGroup', ['B_Arid', 'C_Temperate', 'D_Continental'])]:
-        params = {v: json.load(open(os.path.join(OUT, 'models', f'Temporal-{strat_type}__station_temp__{v}.json')))['best_params']
+        params = {v: json.load(open(os.path.join(OUT, 'models', f'{MAIN}-{strat_type}__station_temp__{v}.json')))['best_params']
                   for v in vals}
         preds = np.full(len(df), np.nan)
         for k, (a, b) in enumerate(GroupKFold(n_splits=5).split(df, groups=df['sensor_id'])):
@@ -237,13 +243,13 @@ def run_grouped_strat():
                                      random_state=SEED, n_jobs=N_JOBS)
                 m.fit(df.iloc[ia][feats], df.iloc[ia][target], sample_weight=df.iloc[ia]['Wsample'], verbose=False)
                 preds[ib] = m.predict(df.iloc[ib][feats])
-            log(f'grouped_strat Temporal-{strat_type} fold {k}: MAE {np.nanmean(np.abs(preds[b] - y[b])):.3f}')
-        out[f'Temporal-{strat_type}'] = {'overall': metrics(y, preds),
+            log(f'grouped_strat {MAIN}-{strat_type} fold {k}: MAE {np.nanmean(np.abs(preds[b] - y[b])):.3f}')
+        out[f'{MAIN}-{strat_type}'] = {'overall': metrics(y, preds),
                                          'by_stratum': {v: metrics(y[(df[c2] == v).values], preds[(df[c2] == v).values])
                                                         for c2, v in [('Temperature class', s) for s in ['Cold', 'Normal', 'Hot']] +
                                                         [('MainGroup', z) for z in ['B_Arid', 'C_Temperate', 'D_Continental']]}}
-        pd.DataFrame({'pred': preds}).to_parquet(os.path.join(OUT, f'pred_grouped_Temporal-{strat_type}.parquet'))
-        log(f'grouped_strat Temporal-{strat_type}: overall MAE {out[f"Temporal-{strat_type}"]["overall"]["MAE"]:.3f}')
+        pd.DataFrame({'pred': preds}).to_parquet(os.path.join(OUT, f'pred_grouped_{MAIN}-{strat_type}.parquet'))
+        log(f'grouped_strat {MAIN}-{strat_type}: overall MAE {out[f"{MAIN}-{strat_type}"]["overall"]["MAE"]:.3f}')
     json.dump(out, open(os.path.join(OUT, 'grouped_cv_strat.json'), 'w'), indent=1)
 
 

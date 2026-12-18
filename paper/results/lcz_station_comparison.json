@@ -1,0 +1,16 @@
+{
+ "station used": {
+  "n_classified": 67,
+  "n_built": 7,
+  "pct_built": 10.4
+ },
+ "station not used": {
+  "n_classified": 488,
+  "n_built": 32,
+  "pct_built": 6.6
+ },
+ "fisher_exact": {
+  "odds_ratio": 1.66,
+  "p_two_sided": 0.3
+ }
+}

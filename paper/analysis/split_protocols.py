@@ -19,14 +19,14 @@ Hyperparameters are re-tuned inside each protocol with a validation split of the
 training weeks / the latest fifth of the training period), so tuning never sees the test rows and
 targets the error the protocol measures. Optuna TPE, seed 42, 50 trials, each trial fitted on a random
 third of the inner-training rows for speed; final model refit on all training rows.
-Usage: python3 analysis_R1/split_protocols.py
+Usage: python3 paper/analysis/split_protocols.py
 """
 import json, os, time
 import numpy as np, pandas as pd, optuna, xgboost as xgb
-from rerun_models import load, metrics, FEATURES, OUT, SEED, N_JOBS, N_TRIALS, log, MAX_DEPTH, MAX_TREES, ES_ROUNDS, WIDE
+from rerun_models import load, metrics, FEATURES, MAIN, OUT, SEED, N_JOBS, N_TRIALS, log, MAX_DEPTH, MAX_TREES, ES_ROUNDS, WIDE
 
 SP = os.path.join(OUT, 'split_protocols'); os.makedirs(SP, exist_ok=True)
-FEATS = FEATURES['Temporal']
+FEATS = FEATURES[MAIN]
 TARGET = 'station temperature'
 optuna.logging.set_verbosity(optuna.logging.WARNING)
 

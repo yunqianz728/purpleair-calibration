@@ -2,52 +2,82 @@
 
 [![Live app](https://img.shields.io/badge/Live_app-open-1769aa)](https://huggingface.co/spaces/yunqianz/purpleair-calibration)
 [![Tests](https://github.com/yunqianz728/purpleair-calibration/actions/workflows/test.yml/badge.svg)](https://github.com/yunqianz728/purpleair-calibration/actions/workflows/test.yml)
-[![Version](https://img.shields.io/badge/version-2.1.1-15548a.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-3.0.0-15548a.svg)](CHANGELOG.md)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.18463819.svg)](https://doi.org/10.5281/zenodo.18463819)
 [![License: MIT](https://img.shields.io/badge/License-MIT-167c8b.svg)](LICENSE)
 
-Calibrate hourly PurpleAir temperature readings with models developed from
-797,744 observations across 31 U.S. states. The repository accompanies:
+Data, code and results for calibrating hourly PurpleAir temperature readings against reference
+weather stations. The repository accompanies:
 
 > Zhang, Y., Rong, Y., & Liang, L. *Nationwide Evaluation and Calibration of
 > PurpleAir Temperature Sensors for Urban Thermal Environment Research*.
 
-The [public web app](https://huggingface.co/spaces/yunqianz/purpleair-calibration)
-supports CSV upload, explicit column mapping, validation, interactive results,
-model provenance for every row, and downloadable calibrated data.
+The study pairs 770,252 hourly observations from 92 PurpleAir sensors with 67 HadISD reference
+stations in 30 U.S. states, from June 2022 to December 2024.
 
 ## Study result
 
-PurpleAir devices showed a mean warm bias of 5.4°C, reaching approximately
-13.5°C during peak solar radiation. The final Temporal-National XGBoost model
-achieved 0.78°C mean absolute error (MAE), 1.09°C root mean squared error
-(RMSE), and R² = 0.987 on the held-out test set. A single national model
-performed consistently across the evaluated temperature regimes and climate
-zones.
+Uncalibrated PurpleAir sensors read 5.2°C too warm on average (standard deviation 2.8°C), and
+between 4.7 and 5.8°C at every hour of the day.
 
-## Two app workflows
+The recommended model is a single national XGBoost model that uses 26 features of the current
+hour: the sensor's temperature and humidity, its location, elevation, age and tree canopy cover,
+six ERA5 and ERA5-Land variables, and calendar terms. On the held-out test set it achieves a mean
+absolute error (MAE) of 0.50°C, a root mean squared error (RMSE) of 0.70°C and R² = 0.995.
 
-| Workflow | Input | Held-out performance | Purpose |
-|---|---|---:|---|
-| Direct calibration | timestamp, temperature, humidity, latitude, longitude | Temporal: MAE 0.813°C; warm-up: MAE 1.149°C | Standard PurpleAir exports |
-| Final paper model | Direct inputs + SSHF, SSRD, STRD, TP, u10, v10 from ERA5 | MAE 0.78°C; RMSE 1.09°C | Exact 63-feature Temporal-National model |
+| Evaluation | MAE |
+|---|---:|
+| Uncalibrated readings | 5.26°C |
+| Linear regression with the same 26 inputs | 1.70°C |
+| National model, held-out hours of sensors that also supplied training data | 0.50°C |
+| National model, whole weeks withheld | 0.77°C |
+| National model, each sensor's record split chronologically (forward use) | 0.91°C |
+| National model, sensors withheld from training entirely | 1.48°C |
 
-Direct calibration uses a 49-feature sensor-only temporal model after six
-prior hourly readings. The first six hours and isolated readings use a
-24-feature instant model. Both deployment models were fitted to the same study
-training table and evaluated on a fixed 20% observation-level holdout. Every
-downloaded row records which model produced its value.
+Adding 30 features that describe the sensor's readings in the preceding hours did not lower the
+error (0.51°C), and separate models by temperature regime or climate zone improved on the national
+model at most marginally.
 
-## Use the web app
+## Version 3.0.0
 
-1. Open the [calibration app](https://huggingface.co/spaces/yunqianz/purpleair-calibration).
-2. Download the included example CSV or upload your own file.
-3. Map the five required columns and choose the temperature unit.
-4. Run validation and calibration.
-5. Inspect the chart, processing summary, and row-level provenance.
-6. Download the calibrated CSV and method report.
+This version accompanies the first revision of the manuscript. Three things changed in the data,
+and the results were recomputed on the revised dataset:
 
-Minimal CSV:
+- Each sensor reading is matched to the HadISD reference observation of the same UTC hour.
+- Six sensors that did not measure outdoor air were removed (92 remain).
+- A cut that had removed sensor readings below 16°F and above 115°F was dropped.
+
+Numbers quoted from releases 2.1.1 and earlier (797,744 observations, 98 sensors, a 63-feature
+model, a midday bias of about 13.5°C) no longer hold. [`CHANGELOG.md`](CHANGELOG.md) gives the
+details, and names the one test that was not recomputed.
+
+## Reproduce the paper
+
+The evaluation behind the manuscript is in [`paper/`](paper/README.md): the model fits for every
+configuration, the four evaluation protocols, the supplementary analyses and the figure code,
+together with the results they produced ([`paper/results/`](paper/results)). It needs the paired
+dataset described in [`data/`](data/README.md), which is attached to release `v3.0.0`.
+
+```bash
+gh release download v3.0.0 --pattern 'training_data_with_classification.csv.gz' --dir data
+python3 paper/analysis/make_parquet.py
+source paper/analysis/env.sh
+python3 paper/analysis/make_table2.py          # Table 2, from the model records in paper/results
+python3 paper/analysis/simple_baselines.py     # the linear baselines, from the dataset
+```
+
+## Web app: not yet updated
+
+The [public web app](https://huggingface.co/spaces/yunqianz/purpleair-calibration) and the code
+in `app/` were built for release 2.0.0. The app still serves the three models of that release.
+They were trained on the dataset of earlier releases and have not been retrained. The accuracy
+published with them (0.78°C for the 63-feature model, 0.813°C and 1.149°C for the two sensor-only
+models) does not apply to the dataset of this release. Calibrated values from the app should not be used for analysis until the models
+have been retrained on the dataset of this release.
+
+The app accepts a CSV with a timestamp, temperature, humidity, latitude and longitude, lets you
+map the columns and choose the temperature unit, and returns calibrated values with the model
+used for every row:
 
 ```csv
 timestamp,temperature,humidity,latitude,longitude,sensor_id
@@ -55,11 +85,7 @@ timestamp,temperature,humidity,latitude,longitude,sensor_id
 2024-01-15 11:00:00,72.3,43.8,37.7749,-122.4194,example-001
 ```
 
-Optional columns improve context: `elevation`, `tree_canopy_cover`, and `life`
-(days since deployment). Files containing multiple devices should include
-`sensor_id`; otherwise coordinates identify each time series.
-
-## Run locally
+To run it locally:
 
 ```bash
 git clone https://github.com/yunqianz728/purpleair-calibration.git
@@ -68,83 +94,50 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Open <http://localhost:8501>. Run the integration checks with:
-
-```bash
-python test_calibration.py
-```
-
-## Reproduce the deployment models
-
-The web models can be regenerated from the manuscript's engineered training
-table and fitted Temporal-National model:
-
-```bash
-cd app
-python train_deployment_models.py \
-  --data /path/to/training_data_with_classification.csv \
-  --paper-model /path/to/Temporal-National-XGBoost.pkl \
-  --output models
-```
-
-Model metadata, validation metrics, and sample sizes are stored in
-[`app/models/model_metadata.json`](app/models/model_metadata.json).
-
-## Reproduce the paper
-
-The evaluation behind the manuscript — every model configuration, the four deployment protocols,
-the reviewer analyses and the figure code — is in [`paper/`](paper/README.md), together with the
-outputs it produced. It needs the paired dataset described in [`data/`](data/README.md), which is
-attached to the latest release.
-
-```bash
-python3 paper/analysis/make_parquet.py
-export PA_PARQUET="$PWD/paper/analysis/train.parquet"
-PA_OUT=paper/results_50trials python3 paper/analysis/make_table2.py
-```
+Open <http://localhost:8501>. Run the integration checks with `python test_calibration.py`.
+The [usage guide](docs/USAGE.md) and the [FAQ](docs/FAQ.md) describe the app as released in 2.0.0.
 
 ## Repository map
 
 ```text
-app/
-  app.py                         Streamlit interface
-  sample_data.csv                Working upload example
-  test_calibration.py            Integration checks
-  train_deployment_models.py     Reproducible model export
-  models/                        Three deployed XGBoost models + metadata
-  utils/feature_engineering.py   Sensor-isolated temporal features
-  utils/model_predictor.py       Model selection and provenance
-paper/
-  analysis/                      Model fitting, evaluation protocols, reviewer analyses
-  figures/                       Figure code
-  data/download_era5.py          Retrieval of the two ERA5 products from the CDS
-  results_50trials/              Outputs behind the reported numbers
-  results_20trials/              The earlier tuning budget, kept for comparison
 data/                             The paired dataset (see data/README.md)
-docs/                             Maintained usage and FAQ documentation
+paper/
+  analysis/                       Model fitting, evaluation protocols, supplementary analyses
+  analysis/env.sh                 Settings of the run the manuscript reports
+  analysis/cluster/               The task list and SLURM jobs of that run
+  figures/                        Figure code
+  data/download_era5.py           Retrieval of the two ERA5 products from the CDS
+  results/                        The results the manuscript reports
+app/
+  app.py                          Streamlit interface (release 2.0.0 models)
+  sample_data.csv                 Working upload example
+  test_calibration.py             Integration checks
+  train_deployment_models.py      Script that produced the app models
+  models/                         Three XGBoost models of release 2.0.0 + metadata
+  utils/feature_engineering.py    Sensor-isolated temporal features
+  utils/model_predictor.py        Model selection and provenance
+docs/                             Usage and FAQ for the app
 legacy/                           Superseded prototypes and release utilities
 ```
 
 ## Scope
 
-- Study population: PA-II sensors across Arid, Temperate, and Continental U.S.
-  climate zones.
+- Sensors: 92 PurpleAir sensors of four models (PA-II, PA-II-SD, PA-II-FLEX and PA-II-ZEN) in the
+  Arid, Temperate and Continental climate zones of the United States.
 - Study period: June 2022 through December 2024.
-- Temporal grouping: readings from different sensors and discontinuous time
-  segments are processed independently.
-- Paper mode expects ERA5 variables in the units used by the archived study
-  data.
-- Calibrated values support research and screening. Operational heat warning
-  systems should retain reference-grade measurements and established safety
-  protocols.
-- Timestamps should use local standard time to match study feature engineering.
+- The accuracy on held-out hours (0.50°C) applies to sensors that have paired reference data. For
+  a sensor with no paired data the error is about 1.5°C; the manuscript's Section 4.1 and SI
+  Section S7 describe each case.
+- The model's reanalysis inputs are released about five days behind real time.
+- Calibrated values support research and screening. Operational heat warning systems should
+  retain reference-grade measurements and established safety protocols.
 
 ## Data and software
 
-- Paired dataset: attached to the [latest release](https://github.com/yunqianz728/purpleair-calibration/releases); see [`data/README.md`](data/README.md)
+- Paired dataset: attached to [release v3.0.0](https://github.com/yunqianz728/purpleair-calibration/releases); see [`data/README.md`](data/README.md)
 - Code archive: [10.5281/zenodo.18463819](https://doi.org/10.5281/zenodo.18463819) (concept DOI, always the current version)
-- Gridded reanalysis archive: [10.5281/zenodo.18485026](https://doi.org/10.5281/zenodo.18485026)
-  — hourly `ssrd`, `strd`, `sshf` and `tp` from **ERA5-Land at 0.1°**, June 2022 to December 2024.
+- Gridded reanalysis archive: [10.5281/zenodo.18485026](https://doi.org/10.5281/zenodo.18485026):
+  hourly `ssrd`, `strd`, `sshf` and `tp` from **ERA5-Land at 0.1°**, June 2022 to December 2024.
   The 10 m wind components are not in that archive; fetch them with
   [`paper/data/download_era5.py`](paper/data/download_era5.py), or take the sampled values from the
   paired dataset, which already carries them.
@@ -154,10 +147,10 @@ legacy/                           Superseded prototypes and release utilities
 
 ## Documentation and support
 
-- [Usage guide](docs/USAGE.md)
-- [Frequently asked questions](docs/FAQ.md)
-- [Contributing](CONTRIBUTING.md)
+- [Evaluation code and results](paper/README.md)
+- [Dataset](data/README.md)
 - [Changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md)
 - [Report a problem](https://github.com/yunqianz728/purpleair-calibration/issues)
 
 Historical pre-final prototypes and deployment notes are retained under

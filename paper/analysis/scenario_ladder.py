@@ -15,16 +15,17 @@ reductions quoted in the text are computed against the matching baseline rather 
 
 Input : <PA_OUT>/pred_*.parquet, <PA_OUT>/grouped_cv.json, <PA_OUT>/split_protocols/summary.json
 Output: <PA_OUT>/scenario_ladder.json
-Usage : PA_PARQUET=... PA_OUT=analysis_R1/results50 python3 analysis_R1/scenario_ladder.py
+Usage : PA_PARQUET=... PA_OUT=paper/results python3 paper/analysis/scenario_ladder.py
 """
 import json, os
 import numpy as np, pandas as pd
 from sklearn.model_selection import train_test_split
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = os.environ.get('PA_OUT') or os.path.join(HERE, 'results')
+MAIN = os.environ.get('PA_MAIN', 'Temporal')      # feature set of the main model (Temporal or Spatial)
+BASE = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')
 PARQUET = os.environ.get('PA_PARQUET', '')
-CSV = os.path.join(HERE, '..', 'data', 'training_data_with_classification.csv.gz')
+CSV = os.path.join(HERE, '..', '..', 'data', 'training_data_with_classification.csv.gz')
 SEED = 42
 COLS = ['sensor_id', 'datetime', 'sensor temperature', 'station temperature']
 
@@ -38,7 +39,7 @@ def main():
 
     # ---- the four protocols, each scored on its own test rows
     lad = {}
-    p = pd.read_parquet(os.path.join(BASE, 'pred_Temporal-National__station_temp__National.parquet'))
+    p = pd.read_parquet(os.path.join(BASE, f'pred_{MAIN}-National__station_temp__National.parquet'))
     te_random = p['row'].values
     lad['random rows'] = {'MAE': float((np.abs(p['pred'].values - df.loc[te_random, 'station temperature'].values)).mean()),
                           'n_test': int(len(p)), 'uncalibrated_MAE': float(raw.loc[te_random].mean())}
@@ -51,14 +52,14 @@ def main():
                       'per_sensor_abs_bias_median': sp[key]['per_sensor_abs_bias_median'],
                       'RMSE': sp[key]['test']['RMSE'], 'uncalibrated_MAE': float(raw.loc[idx].mean())}
 
-    g = json.load(open(os.path.join(BASE, 'grouped_cv.json')))['Temporal']['overall']
+    g = json.load(open(os.path.join(BASE, 'grouped_cv.json')))[MAIN]['overall']
     lad['leave sensors out'] = {'MAE': g['MAE'], 'RMSE': g['RMSE'], 'n_test': g['n'],
                                 'uncalibrated_MAE': float(raw.mean())}   # every row is held out in some fold
 
     # per-sensor bias for the two protocols whose predictions are row-aligned here
     for label, pred, idx in [('random rows', p['pred'].values, te_random),
                              ('leave sensors out',
-                              pd.read_parquet(os.path.join(BASE, 'pred_grouped_Temporal.parquet'))['pred'].values,
+                              pd.read_parquet(os.path.join(BASE, f'pred_grouped_{MAIN}.parquet'))['pred'].values,
                               df.index.values)]:
         r = pd.Series(pred - df.loc[idx, 'station temperature'].values, index=idx)
         lad[label]['per_sensor_abs_bias_median'] = float(

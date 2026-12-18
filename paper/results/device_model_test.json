@@ -1,0 +1,54 @@
+{
+ "sensors_per_model": {
+  "PA-II": 16,
+  "PA-II-SD": 15,
+  "PA-II-FLEX": 47,
+  "PA-II-ZEN": 14
+ },
+ "columns": [
+  "model_PA_II",
+  "model_PA_II_SD",
+  "model_PA_II_FLEX",
+  "model_PA_II_ZEN"
+ ],
+ "leave_sensors_out": {
+  "baseline": {
+   "MAE": 1.4681,
+   "RMSE": 2.0527,
+   "n": 770252,
+   "MAE_by_model": {
+    "PA-II": 1.1218,
+    "PA-II-SD": 1.6122,
+    "PA-II-FLEX": 1.3273,
+    "PA-II-ZEN": 2.2213
+   }
+  },
+  "+device_model": {
+   "MAE": 1.4072,
+   "RMSE": 1.9326,
+   "n": 770252,
+   "MAE_by_model": {
+    "PA-II": 1.1375,
+    "PA-II-SD": 1.5483,
+    "PA-II-FLEX": 1.3268,
+    "PA-II-ZEN": 1.8372
+   }
+  }
+ },
+ "random_split": {
+  "baseline": {
+   "MAE": 0.4998,
+   "RMSE": 0.705,
+   "n": 154051
+  },
+  "+device_model": {
+   "MAE": 0.4979,
+   "RMSE": 0.7028,
+   "n": 154051
+  }
+ },
+ "change_%": {
+  "leave_sensors_out": -4.1,
+  "random_split": -0.4
+ }
+}

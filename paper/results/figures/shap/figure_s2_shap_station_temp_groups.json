@@ -1,0 +1,30 @@
+{
+ "Cold": {
+  "Temperature": 31.1,
+  "Radiation": 11.1,
+  "Humidity": 25.2,
+  "Geographic": 16.9,
+  "Other": 3.3,
+  "Time": 6.8,
+  "Wind": 5.5
+ },
+ "Normal": {
+  "Temperature": 32.9,
+  "Radiation": 19.0,
+  "Humidity": 11.1,
+  "Geographic": 16.6,
+  "Other": 2.6,
+  "Time": 12.2,
+  "Wind": 5.6
+ },
+ "Hot": {
+  "Temperature": 25.9,
+  "Radiation": 30.9,
+  "Humidity": 7.6,
+  "Geographic": 14.8,
+  "Other": 2.8,
+  "Time": 13.3,
+  "Wind": 4.6
+ },
+ "_n_rows_per_stratum": 2000
+}

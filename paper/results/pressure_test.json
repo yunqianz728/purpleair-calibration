@@ -1,0 +1,64 @@
+{
+ "coverage": {
+  "rows_with_pressure_%": 99.9,
+  "sensors_with_any": 92,
+  "sensors": 92,
+  "rows_with_pressure_lag_%": 99.8
+ },
+ "pressure_hPa": {
+  "median": 998.3,
+  "within_sensor_sd_median": 5.82,
+  "between_sensor_sd_of_means": 55.41
+ },
+ "check_vs_elevation": {
+  "r": 0.997,
+  "median_abs_diff_hPa": 4.3
+ },
+ "leave_sensors_out": {
+  "baseline": {
+   "MAE": 1.4681,
+   "RMSE": 2.0527,
+   "n": 770252
+  },
+  "+pressure": {
+   "MAE": 1.4703,
+   "RMSE": 2.0677,
+   "n": 770252
+  },
+  "+pressure_anom": {
+   "MAE": 1.4389,
+   "RMSE": 1.9922,
+   "n": 770252
+  },
+  "+pressure_anom_lag": {
+   "MAE": 1.4459,
+   "RMSE": 2.0064,
+   "n": 770252
+  }
+ },
+ "random_split": {
+  "baseline": {
+   "MAE": 0.4998,
+   "RMSE": 0.705,
+   "n": 154051
+  },
+  "+pressure": {
+   "MAE": 0.4932,
+   "RMSE": 0.6954,
+   "n": 154051
+  },
+  "+pressure_anom": {
+   "MAE": 0.4904,
+   "RMSE": 0.6915,
+   "n": 154051
+  },
+  "+pressure_anom_lag": {
+   "MAE": 0.4898,
+   "RMSE": 0.6916,
+   "n": 154051
+  }
+ },
+ "baseline_from": "rssi_test.json (same hyperparameters, folds and partition)",
+ "pressure_resolution_min": 1440,
+ "note_lag": "pressure_anom_lag: the daily mean of the UTC day that ended last before the hour, minus the sensor's mean; uses no reading later than the hour"
+}

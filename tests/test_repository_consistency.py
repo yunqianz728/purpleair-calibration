@@ -1,5 +1,6 @@
 """Checks for public-facing repository consistency."""
 
+import json
 import re
 from pathlib import Path
 
@@ -20,6 +21,8 @@ MARKDOWN_FILES = MAINTAINED_TEXT + [
     ROOT / "SECURITY.md",
     ROOT / "docs" / "README.md",
     ROOT / "legacy" / "README.md",
+    ROOT / "data" / "README.md",
+    ROOT / "paper" / "README.md",
 ]
 
 
@@ -67,3 +70,28 @@ def test_relative_markdown_links_resolve():
                 continue
             resolved = (path.parent / target).resolve()
             assert resolved.exists(), f"Broken link {target!r} in {path.relative_to(ROOT)}"
+
+
+def test_documented_numbers_match_the_results():
+    """The dataset size and the headline accuracy in the documentation are those in paper/results."""
+    record = json.loads(
+        (ROOT / "paper" / "results" / "models" / "Spatial-National__station_temp__National.json").read_text()
+    )
+    rows = f"{record['n_train'] + record['n_test']:,}"
+    for name in ("README.md", "data/README.md", "paper/README.md", "CITATION.cff"):
+        assert rows in (ROOT / name).read_text(encoding="utf-8"), f"{name} does not give {rows} rows"
+    assert record["n_features"] == 26
+    mae, r2 = f"{record['test']['MAE']:.2f}", f"{record['test']['R2']:.3f}"
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    citation = (ROOT / "CITATION.cff").read_text(encoding="utf-8")
+    assert f"{mae}°C" in readme and r2 in readme
+    assert mae in citation and r2 in citation
+
+
+def test_data_readme_gives_a_checksum():
+    text = (ROOT / "data" / "README.md").read_text(encoding="utf-8")
+    assert re.search(r"\b[0-9a-f]{64}\b", text), "data/README.md gives no SHA-256 for the dataset"
+    # where the dataset has been exported locally, its checksum file must agree with the README
+    local = ROOT / "data" / "training_data_with_classification.csv.gz.sha256"
+    if local.exists():
+        assert local.read_text().split()[0] in text, "data/README.md gives a different SHA-256"

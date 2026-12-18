@@ -1,0 +1,66 @@
+{
+ "_setup": {
+  "data": "train_utc_no6_nocut.parquet",
+  "rows": 770252,
+  "sensors": 92,
+  "random_split": "train_test_split(test_size=0.2, random_state=42)",
+  "sensor_split": "GroupKFold(n_splits=5) by sensor_id, pooled over folds",
+  "inputs": {
+   "linear_temperature_humidity": 2,
+   "linear_spatial_26": 26
+  }
+ },
+ "random_rows": {
+  "uncalibrated": {
+   "MAE": 5.2643,
+   "RMSE": 5.9209,
+   "bias": 5.2213,
+   "n": 154051
+  },
+  "constant_offset": {
+   "MAE": 2.1033,
+   "RMSE": 2.7921,
+   "bias": 0.0049,
+   "n": 154051
+  },
+  "linear_temperature_humidity": {
+   "MAE": 1.8739,
+   "RMSE": 2.5174,
+   "bias": 0.003,
+   "n": 154051
+  },
+  "linear_spatial_26": {
+   "MAE": 1.7032,
+   "RMSE": 2.2639,
+   "bias": -0.0061,
+   "n": 154051
+  },
+  "_n_train": 616201
+ },
+ "withheld_sensors": {
+  "uncalibrated": {
+   "MAE": 5.2602,
+   "RMSE": 5.9173,
+   "bias": 5.2174,
+   "n": 770252
+  },
+  "constant_offset": {
+   "MAE": 2.1085,
+   "RMSE": 2.7994,
+   "bias": -0.0,
+   "n": 770252
+  },
+  "linear_temperature_humidity": {
+   "MAE": 1.8905,
+   "RMSE": 2.5393,
+   "bias": 0.0043,
+   "n": 770252
+  },
+  "linear_spatial_26": {
+   "MAE": 1.833,
+   "RMSE": 2.456,
+   "bias": -0.1187,
+   "n": 770252
+  }
+ }
+}

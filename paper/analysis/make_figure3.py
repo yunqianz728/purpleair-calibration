@@ -8,7 +8,7 @@ while Section 4.2 quoted 0.70-0.79. Both now come from the same source.
 
 Input : <PA_OUT>/error_by_month.csv and error_by_hour.csv, written by error_timing.py.
 Output: <PA_OUT>/figures/figure3.{png,pdf}
-Usage : PA_OUT=analysis_R1/results50 python3 analysis_R1/make_figure3.py
+Usage : PA_OUT=paper/results python3 paper/analysis/make_figure3.py
 """
 import os
 import numpy as np, pandas as pd
@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = os.environ.get('PA_OUT') or os.path.join(HERE, 'results')
+BASE = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')
 FIG = os.path.join(BASE, 'figures'); os.makedirs(FIG, exist_ok=True)
 
 RAW_C, CAL_C = '#7E8C8D', '#2F4454'          # grey = uncalibrated, dark slate = calibrated
@@ -47,6 +47,12 @@ def panel(ax_hi, ax_lo, x, raw, cal, xticks, xticklabels, xlabel, letter, legend
     ax_lo.set_ylim(*pad(cal.min(), cal.max()))
     # at most two decimals on the calibrated axis: three-decimal labels run into the shared y label
     ax_lo.yaxis.set_major_locator(MaxNLocator(nbins=5, steps=[1, 2, 5, 10]))
+    # no tick label right at the break: it collides with the break marks (2026-12-14, no-cut data put
+    # 5.0 and 4.5 there); a tick within 6% of the axis height from the break is dropped
+    for ax, side in ((ax_hi, 0), (ax_lo, 1)):
+        lo, hi = ax.get_ylim()
+        ax.set_yticks([v for v in ax.get_yticks() if lo <= v <= hi and abs((v - lo) / (hi - lo) - side) > 0.06])
+        ax.set_ylim(lo, hi)
     ax_hi.spines['bottom'].set_visible(False)
     ax_hi.tick_params(bottom=False, labelbottom=False)
     ax_lo.set_xticklabels(xticklabels)

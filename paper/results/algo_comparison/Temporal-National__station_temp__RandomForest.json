@@ -1,0 +1,114 @@
+{
+ "name": "Temporal-National__station_temp__RandomForest",
+ "algorithm": "RandomForest",
+ "features": "Temporal",
+ "target": "station_temp",
+ "n_features": 56,
+ "test": {
+  "MAE": 0.8262096152716667,
+  "RMSE": 1.123704737200225,
+  "R2": 0.9870900477787704,
+  "bias": 0.001748864933621528,
+  "n": 154051
+ },
+ "best_params": {
+  "n_estimators": 53,
+  "max_depth": 20,
+  "min_samples_split": 9,
+  "min_samples_leaf": 2,
+  "max_features": 0.3909124836035503
+ },
+ "trials": [
+  {
+   "trial": 0,
+   "val_MAE": 0.8552473520456573,
+   "n_estimators": 106,
+   "max_depth": 20,
+   "min_samples_split": 8,
+   "min_samples_leaf": 5,
+   "max_features": 0.37800932022121825
+  },
+  {
+   "trial": 1,
+   "val_MAE": 1.3478507816290757,
+   "n_estimators": 73,
+   "max_depth": 10,
+   "min_samples_split": 9,
+   "min_samples_leaf": 5,
+   "max_features": 0.6540362888980227
+  },
+  {
+   "trial": 2,
+   "val_MAE": 0.8492210390991093,
+   "n_estimators": 53,
+   "max_depth": 20,
+   "min_samples_split": 9,
+   "min_samples_leaf": 2,
+   "max_features": 0.3909124836035503
+  },
+  {
+   "trial": 3,
+   "val_MAE": 1.130646303623304,
+   "n_estimators": 77,
+   "max_depth": 13,
+   "min_samples_split": 6,
+   "min_samples_leaf": 4,
+   "max_features": 0.44561457009902095
+  },
+  {
+   "trial": 4,
+   "val_MAE": 1.2683812048241456,
+   "n_estimators": 142,
+   "max_depth": 11,
+   "min_samples_split": 4,
+   "min_samples_leaf": 3,
+   "max_features": 0.5280349921085179
+  },
+  {
+   "trial": 5,
+   "val_MAE": 1.2269035657274712,
+   "n_estimators": 168,
+   "max_depth": 12,
+   "min_samples_split": 6,
+   "min_samples_leaf": 5,
+   "max_features": 0.32322520635999885
+  },
+  {
+   "trial": 6,
+   "val_MAE": 1.26011014212807,
+   "n_estimators": 141,
+   "max_depth": 11,
+   "min_samples_split": 2,
+   "min_samples_leaf": 8,
+   "max_features": 0.7828160165372797
+  },
+  {
+   "trial": 7,
+   "val_MAE": 1.1154305747856383,
+   "n_estimators": 172,
+   "max_depth": 13,
+   "min_samples_split": 2,
+   "min_samples_leaf": 6,
+   "max_features": 0.5200762468698006
+  },
+  {
+   "trial": 8,
+   "val_MAE": 1.0150888571194674,
+   "n_estimators": 68,
+   "max_depth": 15,
+   "min_samples_split": 2,
+   "min_samples_leaf": 8,
+   "max_features": 0.42938999080000845
+  },
+  {
+   "trial": 9,
+   "val_MAE": 1.1397000086125826,
+   "n_estimators": 150,
+   "max_depth": 13,
+   "min_samples_split": 6,
+   "min_samples_leaf": 5,
+   "max_features": 0.3924272277627635
+  }
+ ],
+ "seconds": 386
+}

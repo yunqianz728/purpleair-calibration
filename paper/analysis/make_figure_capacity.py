@@ -6,7 +6,7 @@ the difference of each stratified design from the national model, in percent. A 
 the ceiling of 1,000 rounds in the original search. Data: capacity_curves.py.
 
 Output: figures/figureS_capacity_curves.{png,pdf} and <PA_OUT>/figures/capacity_caption_numbers.json
-Usage : PA_OUT=paper/results_wide python3 paper/analysis/make_figure_capacity.py
+Usage : PA_OUT=paper/results python3 paper/analysis/make_figure_capacity.py
         (PA_CURVES=<file> draws from another curves file)
 """
 import json, os
@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-BASE = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results_wide')
+BASE = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')
 SRC = os.environ.get('PA_CURVES') or os.path.join(BASE, 'capacity_curves.json')
 OLD_CEILING = 1000
 

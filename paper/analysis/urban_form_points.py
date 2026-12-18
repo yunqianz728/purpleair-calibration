@@ -20,13 +20,13 @@ checkpointed, so a failed read costs one point and a re-run resumes.
 
 Input : <PA_OUT>/lcz_points.csv (the 667 points and their coordinates)
 Output: <PA_OUT>/urban_form_points.csv and urban_form_summary.json
-Usage : PA_OUT=paper/results_wide python3 paper/analysis/urban_form_points.py
+Usage : PA_OUT=paper/results python3 paper/analysis/urban_form_points.py
 """
 import json, math, os, time
 import numpy as np, pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results_wide')
+BASE = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')
 GHSL = 'https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL'
 BUILT_H = GHSL + '/GHS_BUILT_H_GLOBE_R2023A/GHS_BUILT_H_AGBH_E2018_GLOBE_R2023A_54009_100/V1-0/tiles/' \
                  'GHS_BUILT_H_AGBH_E2018_GLOBE_R2023A_54009_100_V1_0_R{r}_C{c}'
@@ -34,6 +34,9 @@ POP = GHSL + '/GHS_POP_GLOBE_R2023A/GHS_POP_E2020_GLOBE_R2023A_54009_100/V1-0/ti
              'GHS_POP_E2020_GLOBE_R2023A_54009_100_V1_0_R{r}_C{c}'
 CHM = 'https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/{q}.tif'
 CANOPY_MIN, RADIUS = 2.0, 100.0          # m
+# PA_GHSL_CACHE: a folder of GHSL tile archives downloaded beforehand. Reading a tile inside a zip
+# over HTTP is very slow, so a tile found in this folder is read from disk instead.
+GHSL_CACHE = os.environ.get('PA_GHSL_CACHE', '')
 
 
 def ghsl_tile(x, y):
@@ -59,13 +62,18 @@ def main():
     out_csv = os.path.join(BASE, 'urban_form_points.csv')
     done = pd.read_csv(out_csv) if os.path.exists(out_csv) else pd.DataFrame()
     have = set(zip(done.get('kind', []), done.get('id', []).astype(str))) if len(done) else set()
-    rows = done.to_dict('records')
+    want = set(zip(pts.kind, pts.id.astype(str)))        # a point no longer in lcz_points.csv is dropped
+    rows = [r for r in done.to_dict('records') if (r['kind'], str(r['id'])) in want]
     cache = {}
 
     def ghsl_mean3(template, x, y):
         r, c = ghsl_tile(x, y)
         name = template.format(r=r, c=c)
-        p = f'/vsizip//vsicurl/{name}.zip/{os.path.basename(name)}.tif'
+        local = os.path.join(GHSL_CACHE, os.path.basename(name) + '.zip') if GHSL_CACHE else ''
+        if local and os.path.exists(local):              # a tile archive downloaded beforehand
+            p = f'/vsizip/{local}/{os.path.basename(name)}.tif'
+        else:
+            p = f'/vsizip//vsicurl/{name}.zip/{os.path.basename(name)}.tif'
         if p not in cache:
             cache[p] = rasterio.open(p)
         d = cache[p]

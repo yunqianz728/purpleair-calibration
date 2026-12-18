@@ -1,0 +1,105 @@
+{
+ "n": {
+  "sensor": 92,
+  "station not used": 500,
+  "station used": 67
+ },
+ "missing": {
+  "building_height_m": 0,
+  "population_per_km2": 0,
+  "canopy_cover_share": 0,
+  "canopy_height_m": 0
+ },
+ "median": {
+  "building_height_m": {
+   "sensor": 1.656,
+   "station not used": 0.003,
+   "station used": 0.044
+  },
+  "population_per_km2": {
+   "sensor": 1111.738,
+   "station not used": 0.0,
+   "station used": 0.0
+  },
+  "canopy_cover_share": {
+   "sensor": 0.111,
+   "station not used": 0.0,
+   "station used": 0.0
+  },
+  "canopy_height_m": {
+   "sensor": 5.898,
+   "station not used": 0.0,
+   "station used": 0.0
+  }
+ },
+ "q25_q75": {
+  "building_height_m": {
+   "sensor": [
+    0.431,
+    2.534
+   ],
+   "station not used": [
+    0.0,
+    0.036
+   ],
+   "station used": [
+    0.006,
+    0.152
+   ]
+  },
+  "population_per_km2": {
+   "sensor": [
+    124.725,
+    2391.29
+   ],
+   "station not used": [
+    0.0,
+    1.766
+   ],
+   "station used": [
+    0.0,
+    4.398
+   ]
+  },
+  "canopy_cover_share": {
+   "sensor": [
+    0.051,
+    0.196
+   ],
+   "station not used": [
+    0.0,
+    0.02
+   ],
+   "station used": [
+    0.0,
+    0.012
+   ]
+  },
+  "canopy_height_m": {
+   "sensor": [
+    4.844,
+    7.274
+   ],
+   "station not used": [
+    0.0,
+    4.186
+   ],
+   "station used": [
+    0.0,
+    4.909
+   ]
+  }
+ },
+ "used_vs_not_used_p": {
+  "building_height_m": 0.0,
+  "population_per_km2": 0.7124,
+  "canopy_cover_share": 0.8257,
+  "canopy_height_m": 0.9082
+ },
+ "sensors_vs_stations_used_p": {
+  "building_height_m": 8.7e-16,
+  "population_per_km2": 6.1e-16,
+  "canopy_cover_share": 2.1e-14,
+  "canopy_height_m": 9.5e-12
+ }
+}

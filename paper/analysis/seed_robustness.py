@@ -4,7 +4,7 @@ Table 2 rests on one 80/20 partition and one XGBoost seed (both 42). This repeat
 models behind the paper's comparisons under five seeds: for each seed s the 80/20 partition is redrawn
 with random_state=s, and the model is refitted on the new training rows with random_state=s and scored
 on the new test rows. Hyperparameters are held at the values tuned for the main partition
-(results50/models/*.json), so the spread reflects the data partition and the model's own randomness,
+(results/models/*.json), so the spread reflects the data partition and the model's own randomness,
 not a new search; seed 42 therefore reproduces Table 2 exactly, which the script checks.
 
 Models (target: station temperature, as in Table 2):
@@ -13,7 +13,7 @@ Models (target: station temperature, as in Table 2):
   Temporal-TempStrat (one model per temperature class, pooled likewise).
 
 Output: <PA_OUT>/seed_robustness.json  (resumable: finished seeds are kept)
-Usage : PA_OUT=analysis_R1/results50 python3 analysis_R1/seed_robustness.py
+Usage : PA_OUT=paper/results python3 paper/analysis/seed_robustness.py
 """
 import json, os, sys, time
 import numpy as np
@@ -62,32 +62,33 @@ def main():
             pred = np.full(len(te), np.nan)
             for v in vals:
                 a = tr[(df.loc[tr, col] == v).values]; b = (df.loc[te, col] == v).values
-                pred[b] = fit_predict(df, a, te[b], R.FEATURES['Temporal'],
-                                      params(f'Temporal-{st}__station_temp__{v}'), s)
-            r[f'Temporal-{st}'] = mae(y, pred)
+                pred[b] = fit_predict(df, a, te[b], R.FEATURES[R.MAIN],
+                                      params(f'{R.MAIN}-{st}__station_temp__{v}'), s)
+            r[f'{R.MAIN}-{st}'] = mae(y, pred)
         res['seeds'][str(s)] = r
         R.log(f'seed_robustness seed {s}: {r} | {round(time.time() - t0)}s')
         json.dump(res, open(OUT, 'w'), indent=1)
 
     S = res['seeds']; keys = list(next(iter(S.values())).keys())
     vals = {k: np.array([S[str(s)][k] for s in SEEDS]) for k in keys}
-    nat = vals['Temporal-National']
+    nat = vals[f'{R.MAIN}-National']      # the main model; 'temporal_advantage' below is always Temporal against Spatial
+    tnat = vals['Temporal-National']
     res['summary'] = {
         'MAE': {k: {'mean': round(float(v.mean()), 3), 'sd': round(float(v.std(ddof=1)), 3),
                     'min': round(float(v.min()), 3), 'max': round(float(v.max()), 3)} for k, v in vals.items()},
-        'pct_vs_Temporal-National': {k: {'mean': round(float((100 * (vals[k] / nat - 1)).mean()), 1),
+        f'pct_vs_{R.MAIN}-National': {k: {'mean': round(float((100 * (vals[k] / nat - 1)).mean()), 1),
                                          'min': round(float((100 * (vals[k] / nat - 1)).min()), 1),
                                          'max': round(float((100 * (vals[k] / nat - 1)).max()), 1)}
-                                     for k in ['Temporal-ClimStrat', 'Temporal-TempStrat']},
-        'temporal_advantage_pct': {'mean': round(float((100 * (1 - nat / vals['Spatial-National'])).mean()), 1),
-                                   'min': round(float((100 * (1 - nat / vals['Spatial-National'])).min()), 1),
-                                   'max': round(float((100 * (1 - nat / vals['Spatial-National'])).max()), 1)},
-        'climstrat_better_in_every_seed': bool((vals['Temporal-ClimStrat'] < nat).all()),
-        'temporal_better_in_every_seed': bool((nat < vals['Spatial-National']).all()),
+                                     for k in [f'{R.MAIN}-ClimStrat', f'{R.MAIN}-TempStrat']},
+        'temporal_advantage_pct': {'mean': round(float((100 * (1 - tnat / vals['Spatial-National'])).mean()), 1),
+                                   'min': round(float((100 * (1 - tnat / vals['Spatial-National'])).min()), 1),
+                                   'max': round(float((100 * (1 - tnat / vals['Spatial-National'])).max()), 1)},
+        'climstrat_better_in_every_seed': bool((vals[f'{R.MAIN}-ClimStrat'] < nat).all()),
+        'temporal_better_in_every_seed': bool((tnat < vals['Spatial-National']).all()),
     }
     # seed 42 must reproduce the Table 2 figures
-    t2 = json.load(open(os.path.join(R.OUT, 'models', 'Temporal-National__station_temp__National.json')))['test']['MAE']
-    res['summary']['seed42_reproduces_table2'] = abs(S['42']['Temporal-National'] - t2) < 5e-4
+    t2 = json.load(open(os.path.join(R.OUT, 'models', f'{R.MAIN}-National__station_temp__National.json')))['test']['MAE']
+    res['summary']['seed42_reproduces_table2'] = abs(S['42'][f'{R.MAIN}-National'] - t2) < 5e-4
     res['_note'] = __doc__.split('\n\n')[1].replace('\n', ' ')
     json.dump(res, open(OUT, 'w'), indent=1)
     print(json.dumps(res['summary'], indent=1))

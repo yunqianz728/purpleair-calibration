@@ -1,0 +1,42 @@
+{
+ "coverage_%": {
+  "impervious": 96.5,
+  "impervious_gap": 96.5
+ },
+ "sensor_impervious_median": 63.0,
+ "leave_sensors_out": {
+  "baseline": {
+   "MAE": 1.4681,
+   "RMSE": 2.0527,
+   "n": 770252
+  },
+  "+impervious": {
+   "MAE": 1.4945,
+   "RMSE": 2.0648,
+   "n": 770252
+  },
+  "+impervious_gap": {
+   "MAE": 1.5098,
+   "RMSE": 2.0803,
+   "n": 770252
+  }
+ },
+ "random_split": {
+  "baseline": {
+   "MAE": 0.4998,
+   "RMSE": 0.705,
+   "n": 154051
+  },
+  "+impervious": {
+   "MAE": 0.5014,
+   "RMSE": 0.7054,
+   "n": 154051
+  },
+  "+impervious_gap": {
+   "MAE": 0.4997,
+   "RMSE": 0.7034,
+   "n": 154051
+  }
+ },
+ "baseline_from": "rssi_test.json (same hyperparameters, folds and partition)"
+}

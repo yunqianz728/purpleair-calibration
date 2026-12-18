@@ -5,13 +5,13 @@ temperature-error target, figure_s2_groups.json for station temperature) and poo
 weight, which is what an equal number of test rows per stratum amounts to. Prints the LaTeX body
 rows for each table so they can be pasted into si.tex.
 
-Usage: PA_OUT=analysis_R1/results50 python3 analysis_R1/make_si_shap_tables.py
+Usage: PA_OUT=paper/results python3 paper/analysis/make_si_shap_tables.py
 """
 import json, os
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FIG = os.path.join(os.environ.get('PA_OUT') or os.path.join(HERE, 'results'), 'figures')
+FIG = os.path.join(os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results'), 'figures')
 STRATA = ['Cold', 'Normal', 'Hot']
 TOPN = 25
 

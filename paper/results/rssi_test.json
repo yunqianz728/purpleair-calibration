@@ -1,0 +1,44 @@
+{
+ "coverage": {
+  "rows_with_rssi_%": 100.0,
+  "sensors_with_any_rssi": 92,
+  "sensors": 92,
+  "per_sensor_coverage_median_%": 100.0
+ },
+ "rssi_dBm": {
+  "median": -70.0,
+  "within_sensor_sd_median": 3.57,
+  "between_sensor_sd_of_means": 11.69
+ },
+ "leave_sensors_out": {
+  "baseline": {
+   "MAE": 1.4681,
+   "RMSE": 2.0527,
+   "n": 770252
+  },
+  "+rssi": {
+   "MAE": 1.4783,
+   "RMSE": 2.0582,
+   "n": 770252
+  },
+  "+rssi_mean": {
+   "MAE": 1.4785,
+   "RMSE": 2.0488,
+   "n": 770252
+  }
+ },
+ "random_split": {
+  "baseline": {
+   "MAE": 0.4998,
+   "RMSE": 0.705,
+   "n": 154051
+  },
+  "+rssi": {
+   "MAE": 0.5032,
+   "RMSE": 0.7072,
+   "n": 154051
+  }
+ },
+ "baseline_reproduces_paper": false,
+ "paper_leave_sensors_out_MAE": 1.4815
+}

@@ -1,0 +1,87 @@
+{
+ "local_features_equal_time_utc_plus_offset": {
+  "hour": true,
+  "day_of_year": true,
+  "day_of_month": true,
+  "month": true,
+  "year": true
+ },
+ "utc_offset_by_zone": {
+  "AKST/AKDT": [
+   -9
+  ],
+  "CST/CDT": [
+   -6
+  ],
+  "EST/EDT": [
+   -5
+  ],
+  "MST/MDT": [
+   -7
+  ],
+  "PST/PDT": [
+   -8
+  ]
+ },
+ "by_season": {
+  "summer (Apr-Oct)": {
+   "sensors": 80,
+   "station_best_lag_counts": {
+    "-1": 23,
+    "0": 57
+   },
+   "station_peak_h_quantiles_10_50_90": [
+    -0.76,
+    -0.34,
+    0.0
+   ],
+   "era5_best_lag_counts": {
+    "0": 80
+   },
+   "era5_peak_h_quantiles_10_50_90": [
+    -0.12,
+    -0.02,
+    0.06
+   ]
+  },
+  "winter (Dec-Feb)": {
+   "sensors": 86,
+   "station_best_lag_counts": {
+    "-1": 27,
+    "0": 58,
+    "1": 1
+   },
+   "station_peak_h_quantiles_10_50_90": [
+    -0.82,
+    -0.33,
+    0.01
+   ],
+   "era5_best_lag_counts": {
+    "0": 86
+   },
+   "era5_peak_h_quantiles_10_50_90": [
+    -0.07,
+    0.0,
+    0.05
+   ]
+  }
+ },
+ "station_peak_h_median_by_zone_and_season": {
+  "AKST/AKDT | summer (Apr-Oct)": -0.56,
+  "AKST/AKDT | winter (Dec-Feb)": -0.61,
+  "CST/CDT | summer (Apr-Oct)": -0.35,
+  "CST/CDT | winter (Dec-Feb)": -0.19,
+  "EST/EDT | summer (Apr-Oct)": -0.18,
+  "EST/EDT | winter (Dec-Feb)": -0.22,
+  "MST/MDT | summer (Apr-Oct)": -0.35,
+  "MST/MDT | winter (Dec-Feb)": -0.4,
+  "PST/PDT | summer (Apr-Oct)": -0.38,
+  "PST/PDT | winter (Dec-Feb)": -0.42
+ },
+ "summer_minus_winter_station_peak_h": {
+  "sensors": 78,
+  "median": 0.03,
+  "max_abs": 0.63,
+  "sensors_over_0.5h": 3
+ }
+}

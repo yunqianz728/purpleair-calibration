@@ -1,0 +1,45 @@
+{
+ "uncalibrated_MAE_all_rows": 5.26,
+ "n_rows": 770252,
+ "ladder": {
+  "random rows": {
+   "MAE": 0.5,
+   "n_test": 154051,
+   "uncalibrated_MAE": 5.264,
+   "per_sensor_abs_bias_median": 0.016,
+   "RMSE": 0.705,
+   "reduction_%": 90.5
+  },
+  "blocked by week": {
+   "MAE": 0.766,
+   "n_test": 145606,
+   "per_sensor_abs_bias_median": 0.08,
+   "RMSE": 1.042,
+   "uncalibrated_MAE": 5.276,
+   "reduction_%": 85.5
+  },
+  "chronological per sensor": {
+   "MAE": 0.906,
+   "n_test": 154085,
+   "per_sensor_abs_bias_median": 0.223,
+   "RMSE": 1.218,
+   "uncalibrated_MAE": 5.258,
+   "reduction_%": 82.8
+  },
+  "leave sensors out": {
+   "MAE": 1.481,
+   "RMSE": 2.07,
+   "n_test": 770252,
+   "uncalibrated_MAE": 5.26,
+   "per_sensor_abs_bias_median": 0.663,
+   "reduction_%": 71.8
+  }
+ },
+ "adjacency": {
+  "share_of_test_rows_with_labelled_neighbour_hour": 0.957,
+  "naive_neighbour_mean_MAE_on_those_rows": 0.604,
+  "model_MAE_on_those_rows": 0.497,
+  "model_MAE_on_rows_without_neighbour": 0.562,
+  "n_without_neighbour": 6643
+ }
+}

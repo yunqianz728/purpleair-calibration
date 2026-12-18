@@ -1,5 +1,9 @@
 # Web application guide
 
+> **Status (release 3.0.0).** This guide describes the web app as released in 2.0.0. Its three models
+> were trained on the earlier dataset and have not been retrained. The accuracy figures below do not
+> apply to the dataset of release 3.0.0. See the [changelog](../CHANGELOG.md).
+
 The Streamlit application calibrates PurpleAir temperature CSV files and
 exports row-level model provenance.
 

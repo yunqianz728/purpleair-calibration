@@ -1,0 +1,39 @@
+{
+ "no_site_ids": {
+  "dropped": [
+   "sensor_lat",
+   "sensor_lon",
+   "elevation_sensor",
+   "sensor_tcc"
+  ],
+  "n_features": 22,
+  "overall": {
+   "MAE": 1.4611724971846138,
+   "RMSE": 1.9894694082715854,
+   "R2": 0.9596237162656608,
+   "bias": -0.02798722635519084,
+   "n": 770252
+  },
+  "per_sensor_MAE_median": 1.4287531266137061
+ },
+ "no_site_ids_no_life_year": {
+  "dropped": [
+   "sensor_lat",
+   "sensor_lon",
+   "elevation_sensor",
+   "sensor_tcc",
+   "life",
+   "year",
+   "temp_life_interaction_sensor"
+  ],
+  "n_features": 19,
+  "overall": {
+   "MAE": 1.3397735274705227,
+   "RMSE": 1.9001484670680495,
+   "R2": 0.963167865828572,
+   "bias": 0.013494603382982043,
+   "n": 770252
+  },
+  "per_sensor_MAE_median": 1.3256568390878969
+ }
+}

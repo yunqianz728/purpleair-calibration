@@ -1,0 +1,181 @@
+{
+ "threshold_C": 15.0,
+ "min_summer_obs": 200,
+ "temperate_gap": {
+  "below": 14.3,
+  "above": 16.7,
+  "largest_gap_at_sensor": 145358
+ },
+ "n_sensors_classified": 73,
+ "n_qc_flagged_excluded": 3,
+ "regimes": {
+  "Dry": {
+   "n_rows": 519685,
+   "n_sensors": 45,
+   "summer_dewpoint_C": 10.3,
+   "mean_RH_%": 44.7,
+   "raw": {
+    "bias_all": 5.237,
+    "bias_night": 5.106,
+    "bias_midday": 5.654,
+    "MAE_all": 5.296
+   },
+   "calibrated_test_split": {
+    "MAE": 0.511,
+    "bias": 0.001,
+    "MAE_night": 0.455,
+    "MAE_midday": 0.556,
+    "n": 103933
+   },
+   "calibrated_leave_sensors_out": {
+    "MAE": 1.554,
+    "bias": 0.05,
+    "MAE_night": 1.511,
+    "MAE_midday": 1.561
+   },
+   "states": [
+    "Alaska",
+    "California",
+    "Colorado",
+    "Idaho",
+    "Illinois",
+    "Minnesota",
+    "Montana",
+    "Nebraska",
+    "Nevada",
+    "Oregon",
+    "Washington",
+    "Wyoming"
+   ],
+   "zones": {
+    "C_Temperate": 285864,
+    "D_Continental": 157180,
+    "B_Arid": 76641
+   }
+  },
+  "Moist": {
+   "n_rows": 215074,
+   "n_sensors": 27,
+   "summer_dewpoint_C": 17.06,
+   "mean_RH_%": 46.9,
+   "raw": {
+    "bias_all": 5.262,
+    "bias_night": 4.934,
+    "bias_midday": 5.981,
+    "MAE_all": 5.265
+   },
+   "calibrated_test_split": {
+    "MAE": 0.463,
+    "bias": 0.006,
+    "MAE_night": 0.402,
+    "MAE_midday": 0.516,
+    "n": 43013
+   },
+   "calibrated_leave_sensors_out": {
+    "MAE": 1.304,
+    "bias": 0.352,
+    "MAE_night": 1.276,
+    "MAE_midday": 1.393
+   },
+   "states": [
+    "Connecticut",
+    "Illinois",
+    "Maine",
+    "Maryland",
+    "Michigan",
+    "Minnesota",
+    "Missouri",
+    "Nebraska",
+    "New Jersey",
+    "Ohio",
+    "Oklahoma",
+    "Pennsylvania",
+    "South Carolina",
+    "Tennessee",
+    "Texas"
+   ],
+   "zones": {
+    "D_Continental": 165735,
+    "C_Temperate": 49339
+   }
+  }
+ },
+ "temperate_only": {
+  "Dry": {
+   "n_rows": 285864,
+   "n_sensors": 25,
+   "summer_dewpoint_C": 10.42,
+   "mean_RH_%": 46.0,
+   "raw": {
+    "bias_all": 5.451,
+    "bias_night": 5.29,
+    "bias_midday": 6.024,
+    "MAE_all": 5.454
+   },
+   "calibrated_test_split": {
+    "MAE": 0.48,
+    "bias": 0.0,
+    "MAE_night": 0.426,
+    "MAE_midday": 0.526,
+    "n": 57115
+   },
+   "calibrated_leave_sensors_out": {
+    "MAE": 1.413,
+    "bias": 0.044,
+    "MAE_night": 1.355,
+    "MAE_midday": 1.492
+   },
+   "states": [
+    "California",
+    "Oregon",
+    "Washington"
+   ]
+  },
+  "Moist": {
+   "n_rows": 49339,
+   "n_sensors": 7,
+   "summer_dewpoint_C": 19.07,
+   "mean_RH_%": 45.2,
+   "raw": {
+    "bias_all": 5.251,
+    "bias_night": 5.161,
+    "bias_midday": 5.32,
+    "MAE_all": 5.257
+   },
+   "calibrated_test_split": {
+    "MAE": 0.532,
+    "bias": -0.005,
+    "MAE_night": 0.434,
+    "MAE_midday": 0.619,
+    "n": 9839
+   },
+   "calibrated_leave_sensors_out": {
+    "MAE": 1.385,
+    "bias": -0.019,
+    "MAE_night": 1.203,
+    "MAE_midday": 1.742
+   },
+   "states": [
+    "Maryland",
+    "Oklahoma",
+    "South Carolina",
+    "Tennessee",
+    "Texas"
+   ]
+  }
+ },
+ "residual_vs_humidity": {
+  "Dry": {
+   "Q1_dry": 2.119,
+   "Q2": 1.71,
+   "Q3": 1.25,
+   "Q4_humid": 1.074
+  },
+  "Moist": {
+   "Q1_dry": 1.504,
+   "Q2": 1.374,
+   "Q3": 1.24,
+   "Q4_humid": 1.069
+  }
+ }
+}

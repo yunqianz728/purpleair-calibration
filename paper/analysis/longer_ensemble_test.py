@@ -9,20 +9,20 @@ the old ceiling, the model is refitted on the 80% training rows with the new num
 scored on the test rows, against the 0.60 C of Table 2.
 
 Output: <PA_OUT>/longer_ensemble_test.json
-Usage : PA_PARQUET=paper/analysis/train.parquet PA_OUT=paper/results_wide PA_SEARCH=wide \
+Usage : PA_PARQUET=paper/analysis/train.parquet PA_OUT=paper/results PA_SEARCH=wide \
         python3 paper/analysis/longer_ensemble_test.py
 """
 import json, os, time
 import numpy as np, xgboost as xgb
-from rerun_models import load, metrics, splits, FEATURES, OUT, SEED, N_JOBS
+from rerun_models import load, metrics, splits, FEATURES, MAIN, OUT, SEED, N_JOBS
 
 TARGET, CEILING, ES = 'station temperature', 40_000, 100
 
 
 def main():
     df = load()
-    feats = FEATURES['Temporal']
-    rec = json.load(open(os.path.join(OUT, 'models', 'Temporal-National__station_temp__National.json')))
+    feats = FEATURES[MAIN]
+    rec = json.load(open(os.path.join(OUT, 'models', f'{MAIN}-National__station_temp__National.json')))
     best = dict(rec['best_params'])
     old_rounds = int(best.pop('n_estimators'))
     tr, tr2, va, te = splits(df)

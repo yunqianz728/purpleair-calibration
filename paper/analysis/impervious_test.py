@@ -12,19 +12,22 @@ change; the baseline is taken from rssi_test.json, the identical fit):
 Both are constant per sensor, so a gain on the random partition with none on unseen sensors would be
 site recognition rather than a transferable effect (SI Section S7); hence both partitions are reported.
 
-Input : PA_PARQUET, paper/results_20trials/nlcd_points.csv, <PA_OUT>/models/..., <PA_OUT>/rssi_test.json
+Input : PA_PARQUET, paper/results/nlcd_points.csv, <PA_OUT>/models/..., <PA_OUT>/rssi_test.json
 Output: <PA_OUT>/impervious_test.json
-Usage : PA_PARQUET=paper/analysis/train.parquet PA_OUT=paper/results_wide python3 paper/analysis/impervious_test.py
+Usage : PA_PARQUET=paper/analysis/train.parquet PA_OUT=paper/results python3 paper/analysis/impervious_test.py
 """
 import json, os, time
 import numpy as np, pandas as pd, xgboost as xgb
 from sklearn.model_selection import GroupKFold, train_test_split
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results_wide')
+OUT = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')
 PARQUET = os.environ['PA_PARQUET']
-FEATS = json.load(open(os.path.join(HERE, 'feature_sets.json')))['TEMPORAL_FEATURES']
-TARGET, SEED, N_JOBS = 'station temperature', 42, 8
+MAIN = os.environ.get('PA_MAIN', 'Temporal')      # feature set of the main model (Temporal or Spatial)
+# PA_DEVICE=cuda fits on a GPU, as the leave-sensors-out test of the main run does, so the baseline here is that fit
+DEV = {'device': os.environ['PA_DEVICE']} if os.environ.get('PA_DEVICE') else {}
+FEATS = json.load(open(os.path.join(HERE, os.environ.get('PA_FEATURE_SETS', 'feature_sets.json'))))[MAIN.upper() + '_FEATURES']
+TARGET, SEED, N_JOBS = 'station temperature', 42, int(os.environ.get('PA_N_JOBS', 8))
 
 
 def metrics(y, p):
@@ -35,7 +38,7 @@ def metrics(y, p):
 
 def main():
     df = pd.read_parquet(PARQUET)
-    nl = pd.read_csv(os.path.join(HERE, '..', 'results_20trials', 'nlcd_points.csv'))
+    nl = pd.read_csv(os.path.join(HERE, '..', 'results', 'nlcd_points.csv'))
     sens = nl[nl.kind == 'sensor'].assign(sensor_id=lambda d: d.id.astype(int))[['sensor_id', 'impervious_pct']]
     stat = nl[nl.kind != 'sensor'][['id', 'impervious_pct']].rename(columns={'id': 'hadisd_station_id',
                                                                          'impervious_pct': 'station_imp'})
@@ -48,14 +51,14 @@ def main():
            'sensor_impervious_median': float(df.groupby('sensor_id')['impervious'].first().median())}
     print(json.dumps(out), flush=True)
 
-    best = json.load(open(os.path.join(OUT, 'models', 'Temporal-National__station_temp__National.json')))['best_params']
+    best = json.load(open(os.path.join(OUT, 'models', f'{MAIN}-National__station_temp__National.json')))['best_params']
     ref = json.load(open(os.path.join(OUT, 'rssi_test.json')))
     variants = {'+impervious': FEATS + ['impervious'], '+impervious_gap': FEATS + ['impervious_gap']}
     y = df[TARGET].values
     path = os.path.join(OUT, 'impervious_test.json')
 
     def fit(feats, a):
-        m = xgb.XGBRegressor(**best, objective='reg:squarederror', tree_method='hist', random_state=SEED, n_jobs=N_JOBS)
+        m = xgb.XGBRegressor(**best, objective='reg:squarederror', tree_method='hist', random_state=SEED, n_jobs=N_JOBS, **DEV)
         m.fit(df.iloc[a][feats], df.iloc[a][TARGET], sample_weight=df.iloc[a]['Wsample'], verbose=False)
         return m
 

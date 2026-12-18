@@ -7,14 +7,14 @@ quoted in SI Section S11 and in the reply to R1.2 can be reproduced from lcz_poi
 
 Input : <PA_OUT>/lcz_points.csv  (written by lcz_points.py)
 Output: <PA_OUT>/lcz_station_comparison.json
-Usage : PA_OUT=analysis_R1/results50 python3 analysis_R1/lcz_station_test.py
+Usage : PA_OUT=paper/results python3 paper/analysis/lcz_station_test.py
 """
 import json, os
 import pandas as pd
 from scipy.stats import fisher_exact
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = os.environ.get('PA_OUT') or os.path.join(HERE, 'results')
+BASE = os.environ.get('PA_OUT') or os.path.join(HERE, '..', 'results')
 
 
 def main():

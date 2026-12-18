@@ -1,0 +1,102 @@
+{
+ "records_with_station_value_pct": {
+  "3sd": 99.6,
+  "kept": 99.2,
+  "spike": 99.8,
+  "stuck": 99.3
+ },
+ "jumps": {
+  "n": 466,
+  "sensor_abs_change_median_C": 11.7,
+  "station_abs_change_median_C": 2.8,
+  "station_change_below_3C_pct": 50.6,
+  "station_change_above_5C_pct": 29.8
+ },
+ "3sd_high": {
+  "n": 1311,
+  "sensor_C_median": 43.3,
+  "station_C_median": 32.8,
+  "difference_normal_pct": 50.7,
+  "difference_normal_n": 665,
+  "difference_over_3sd_pct": 25.8,
+  "difference_over_3sd_n": 338
+ },
+ "3sd_low": {
+  "n": 536,
+  "sensor_C_median": -13.9,
+  "station_C_median": -18.3,
+  "difference_normal_pct": 97.6,
+  "difference_normal_n": 523,
+  "difference_over_3sd_pct": 0.4,
+  "difference_over_3sd_n": 2,
+  "in_12_17_January_2024_pct": 83.4,
+  "sensors": 26
+ },
+ "kept_reference_difference_normal_pct": 95.2,
+ "identical_runs": {
+  "runs": 1849,
+  "removed_records": 5620,
+  "run_length_h_median": 8.0,
+  "station_range_C_median": 1.1,
+  "in_runs_longer_than_24h_pct": 18.8,
+  "station_range_above_3C_pct": 37.3,
+  "station_range_2C_or_less_pct": 54.8
+ },
+ "by_station_temperature": {
+  "below -20": {
+   "hours": 1171,
+   "outside_16_115F_pct": 92.5,
+   "removed_by_three_rules_pct": 20.0,
+   "removed_by_3sd_pct": 18.9
+  },
+  "-20 to -10": {
+   "hours": 10099,
+   "outside_16_115F_pct": 37.8,
+   "removed_by_three_rules_pct": 2.6,
+   "removed_by_3sd_pct": 2.3
+  },
+  "-10 to 30": {
+   "hours": 770583,
+   "outside_16_115F_pct": 0.0,
+   "removed_by_three_rules_pct": 0.8,
+   "removed_by_3sd_pct": 0.1
+  },
+  "30 to 40": {
+   "hours": 27107,
+   "outside_16_115F_pct": 3.5,
+   "removed_by_three_rules_pct": 3.1,
+   "removed_by_3sd_pct": 2.8
+  },
+  "above 40": {
+   "hours": 436,
+   "outside_16_115F_pct": 66.1,
+   "removed_by_three_rules_pct": 32.3,
+   "removed_by_3sd_pct": 32.3
+  }
+ },
+ "outside_16_115F": {
+  "hours_with_station_value": 6296,
+  "below_16F_station_C_median": -16.7,
+  "above_115F_station_C_median": 37.2,
+  "below_16F_difference_normal_pct": 94.9,
+  "above_115F_difference_normal_pct": 39.4,
+  "all_hours": 6371,
+  "removed_by_rule": {
+   "kept": 5468,
+   "3sd": 856,
+   "stuck": 29,
+   "spike": 18
+  }
+ },
+ "range_cut_applied_before_qc": false,
+ "removed_by_three_rules_pct_by_10C_band": {
+  "(-60, -10]": 4.15,
+  "(-10, 0]": 1.21,
+  "(0, 10]": 1.09,
+  "(10, 20]": 0.65,
+  "(20, 30]": 0.67,
+  "(30, 60]": 3.59
+ },
+ "3sd_share_of_in_range_records_pct": 0.23,
+ "note": "Station = the HadISD station each sensor was paired with in the original data; the station is up to 3 km away, so agreement with it is an approximate test."
+}
