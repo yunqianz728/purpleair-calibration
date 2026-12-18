@@ -270,6 +270,14 @@ def render_results(output, mode, unit, metadata, prefix="result"):
     )
 
 
+st.warning(
+    "**This app is out of date.** Its models were trained on an earlier version of the dataset, "
+    "and the numbers on this page come from that version. Do not use its results for analysis. "
+    "The current dataset and results are in "
+    "[release v3.0.0](https://github.com/yunqianz728/purpleair-calibration/releases/tag/v3.0.0).",
+    icon="⚠️",
+)
+
 with st.sidebar:
     st.markdown("### PurpleAir calibration")
     st.caption("Open research software · Version 2.0")
