@@ -57,8 +57,8 @@ def test_public_links_and_version_are_consistent():
 
 def test_deployment_dependencies_are_reproducible():
     requirements = (ROOT / "app" / "requirements.txt").read_text(encoding="utf-8")
-    assert "xgboost==2.1.4" in requirements
-    assert "scikit-learn==1.5.2" in requirements
+    assert 'xgboost-cpu==3.2.0; sys_platform == "linux"' in requirements
+    assert 'xgboost==3.2.0; sys_platform != "linux"' in requirements
 
 
 def test_relative_markdown_links_resolve():

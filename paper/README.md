@@ -6,8 +6,8 @@ score every model configuration, the supplementary analyses, the figure code, an
 produced. Running them reproduces the numbers in the manuscript and the supplementary information
 (SI).
 
-This is separate from the web app in `app/`, which still serves the models of release 2.0.0 (see
-the top-level [`README.md`](../README.md)).
+The web app in `app/` uses two models trained on the same dataset (see
+[`../app/README.md`](../app/README.md)).
 
 ## What you need first
 

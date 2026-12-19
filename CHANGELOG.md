@@ -2,11 +2,27 @@
 
 All notable user-facing changes are recorded here.
 
+## [Unreleased]
+
+### Changed: the web app
+
+- The app now uses two models trained on the dataset of release 3.0.0: the paper's national model
+  (26 features, needs hourly ERA5 values) and the same model without the eight ERA5 features (18
+  features, SI Section S7). Their mean absolute errors are 0.50 and 0.57 °C for the study sensors
+  and 1.48 and 1.65 °C for sensors not used in training (the second computed for the app with the
+  paper's 5-group method). The three models of release 2.0.0 are removed.
+- The model files are attached to release v3.0.0; `app/download_models.py` downloads and checks
+  them. `app/train_model_without_era5.py` retrains the second model.
+- The app builds the model inputs as in the training data (`app/test_calibration.py` reproduces
+  six of the paper's predictions). It needs elevation, tree canopy cover and sensor age, and asks
+  whether the times are UTC, local clock time or local standard time.
+- The Hugging Face Space builds from this commit and downloads the two models.
+
 ## [3.0.0] - 2026-12-14
 
 This release accompanies the first revision of the manuscript. The dataset changed and the results
 were recomputed on it (one test was not; see below), so the numbers of releases 2.1.1 and earlier
-no longer hold. The web application has not been updated yet (see the last section).
+no longer hold. The web application was updated later (see Unreleased).
 
 ### Changed: the dataset
 

@@ -1,90 +1,53 @@
 # Frequently asked questions
 
-> **Status (release 3.0.0).** This page describes the web app as released in 2.0.0. Its three models
-> were trained on the earlier dataset and have not been retrained. The accuracy figures below do not
-> apply to the dataset of release 3.0.0. See the [changelog](../CHANGELOG.md).
+## How accurate is the calibration?
 
-## What does this project calibrate?
+For a sensor that was not in the study, expect a mean absolute error of about 1.48 °C with the
+paper's model (with ERA5) and 1.65 °C without weather data. For the 92 study sensors the
+errors are 0.50 and 0.57 °C. Uncalibrated sensors read 5.2 °C too warm on average.
 
-The software estimates ambient air temperature from the temperature and
-humidity measurements recorded inside PurpleAir PA-II enclosures. These
-measurements commonly show a warm bias caused by solar loading, internal heat,
-and limited ventilation.
+## Which model should I use?
 
-## Which workflow should I use?
+The paper's model if you have hourly ERA5 values for your sensor's location; otherwise the model
+without weather data. ERA5 comes out about five days after real time.
 
-The web app provides two explicitly labeled workflows:
+## Why does the app need elevation, tree canopy cover and sensor age?
 
-| Workflow | Required input | Held-out performance | Recommended use |
-|---|---|---:|---|
-| Direct calibration | Timestamp, temperature, humidity, latitude, longitude | Temporal MAE 0.813°C; warm-up MAE 1.149°C | Standard PurpleAir exports |
-| Final paper model | Direct inputs plus SSHF, SSRD, STRD, TP, u10, and v10 | MAE 0.78°C; RMSE 1.09°C; R² 0.987 | Exact released model |
+The models were trained with them. Elevation is in metres. Tree canopy cover is the percentage at
+the sensor from Global Forest Change (Hansen et al.); in the study it ranged from 0 to 24%. Sensor
+age is the number of days since the sensor was deployed; the app can compute it from PurpleAir's
+`date_created`.
 
-Direct calibration switches to its 49-feature temporal model after six prior
-continuous hourly records. Earlier and isolated readings use a 24-feature
-instant model. Every output row records the model used.
+## What is the climate zone for?
 
-## Does direct calibration reproduce the paper result?
+The models mark a reading as hot or cold with thresholds that depend on the climate zone (SI Table
+S2). The app takes the zone of the nearest study sensor unless you choose one.
 
-The 0.78°C result applies to the 63-feature Temporal-National model with
-complete ERA5 inputs. Direct calibration uses separately trained sensor-only
-deployment models and reports their own validation metrics.
+## Which times should I give?
 
-## What timestamp should I provide?
+Any of UTC, local clock time or local standard time; tell the app which. The models use local
+standard time.
 
-Use local standard time to match the feature engineering in the study. Sort
-records by sensor and time. Include `sensor_id` when a file contains more than
-one device; otherwise coordinates define the time series.
+## Does the model apply outside the study?
 
-## What units are accepted?
-
-The app accepts Fahrenheit or Celsius sensor temperature and relative humidity
-in percent. Paper mode expects ERA5 variables in the same units as the archived
-study table. The interface validates required values and never substitutes zero
-for missing ERA5 data.
-
-## What happens during the first six hours?
-
-Lagged and rolling features require prior hourly observations. Direct mode uses
-the instant warm-up model until six prior records are available. Paper mode
-still requires complete ERA5 inputs and identifies history status in the
-download.
-
-## Can I calibrate multiple sensors in one CSV?
-
-Yes. Add a `sensor_id` column so that lags and rolling windows remain isolated
-by device. Discontinuous hourly segments are also processed independently.
-
-## How large can an upload be?
-
-The public app accepts CSV files with up to 100,000 rows per run. Larger jobs
-can use the same modules locally in batches.
-
-## Does the model apply outside the United States?
-
-The study evaluated PA-II sensors across Arid, Temperate, and Continental U.S.
-climate zones from June 2022 through December 2024. Use in other regions,
-sensor platforms, or installation configurations requires independent local
-validation.
+The study covers PA-II, PA-II-SD, PA-II-FLEX and PA-II-ZEN sensors in arid, temperate and
+continental climates of the United States, June 2022 to December 2024. Elsewhere, check the
+results against a nearby reference station.
 
 ## Can I use the output for heat warnings?
 
-The calibrated values support research and screening. Safety-critical heat
-warning systems should retain reference-grade observations and established
-operational protocols.
+Use it for research and screening. Official heat warnings should rely on reference stations.
 
-## Are uploaded files retained?
+## Are uploaded files kept?
 
-The application processes an upload in the active session and does not include
-application code that stores uploaded CSV files.
+No. The app processes the file in your session and does not store it.
 
 ## How should I cite the software?
 
-Use the repository's `CITATION.cff` metadata and the archived code DOI:
+Use `CITATION.cff` and the code archive DOI
 [10.5281/zenodo.18463819](https://doi.org/10.5281/zenodo.18463819).
 
 ## Where can I get help?
 
-Open an issue at
-<https://github.com/yunqianz728/purpleair-calibration/issues> with a minimal,
+Open an issue at <https://github.com/yunqianz728/purpleair-calibration/issues> with a small,
 de-identified example.

@@ -1,0 +1,32 @@
+# Dockerfile of the Hugging Face Space (https://huggingface.co/spaces/yunqianz/purpleair-calibration).
+# It builds the app from this repository at a fixed commit and downloads the two models.
+FROM python:3.11-slim
+
+# The Space sets APP_COMMIT to the commit of this repository that it serves.
+ARG APP_COMMIT=main
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN git init /opt/purpleair-calibration \
+    && git -C /opt/purpleair-calibration remote add origin https://github.com/yunqianz728/purpleair-calibration.git \
+    && git -C /opt/purpleair-calibration fetch --depth 1 origin "$APP_COMMIT" \
+    && git -C /opt/purpleair-calibration checkout --detach FETCH_HEAD
+
+WORKDIR /opt/purpleair-calibration/app
+
+RUN pip install --upgrade pip \
+    && pip install -r requirements.txt \
+    && python download_models.py
+
+EXPOSE 7860
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=120s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/_stcore/health', timeout=3)"
+
+CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=7860", "--server.headless=true"]

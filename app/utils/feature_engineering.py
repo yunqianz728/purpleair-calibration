@@ -1,10 +1,14 @@
-"""Feature engineering for PurpleAir temperature calibration.
+"""Build the model inputs from an uploaded table.
 
-Temporal operations are isolated by sensor and by continuous hourly segment so
-one device can never borrow history from another.
+The definitions follow the training data of release 3.0.0 (SI Table S3):
+time features use local standard time, ERA5 values are hourly, and the
+hot and cold indicators use the climate-zone thresholds of SI Table S2.
 """
 
 from __future__ import annotations
+
+import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -12,128 +16,95 @@ import pandas as pd
 
 ERA5_COLUMNS = ("sshf", "ssrd", "strd", "tp", "u10", "v10")
 
+# SI Table S2. The thresholds are whole degrees Fahrenheit (the sensors report
+# whole degrees), so they are written here in Fahrenheit and converted exactly.
+def _f_to_c(fahrenheit: float) -> float:
+    return (fahrenheit - 32) * 5 / 9
 
-class FeatureEngineer:
-    """Create model-ready features from standardized upload columns."""
 
-    @staticmethod
-    def calculate_dewpoint(temperature_c, relative_humidity):
-        humidity = np.clip(relative_humidity.astype(float), 0.1, 100.0)
-        alpha = (17.27 * temperature_c) / (237.7 + temperature_c) + np.log(humidity / 100.0)
-        return 237.7 * alpha / (17.27 - alpha)
+# The training data stores temperatures rounded to 6 decimals, hence the
+# tolerance TOL (readings 1 degree F apart differ by 0.56 degrees C).
+TOL = 1e-4
+ZONE_THRESHOLDS = {
+    # zone: (cold rule, hot threshold in degrees C)
+    "Arid": (lambda t: t < _f_to_c(52) - TOL, _f_to_c(76)),
+    "Temperate": (lambda t: t <= _f_to_c(59) + TOL, _f_to_c(79)),
+    "Continental": (lambda t: t <= _f_to_c(46) + TOL, _f_to_c(77)),
+}
+ZONES = tuple(ZONE_THRESHOLDS)
 
-    @staticmethod
-    def calculate_vpd(temperature_c, relative_humidity):
-        humidity = np.clip(relative_humidity.astype(float), 0.0, 100.0)
-        saturation = 0.6108 * np.exp((17.27 * temperature_c) / (temperature_c + 237.3))
-        return saturation * (1.0 - humidity / 100.0)
+# Limits applied to the ERA5-Land inputs in the training data (SI Section S1):
+# negative radiation and precipitation set to 0, SSHF limited to its 1st and
+# 99th percentiles (about -395.4 and 150.0 W/m2; the exact values in J/m2).
+SSHF_LIMITS = (-1423344.0, 540051.87875)
 
-    @staticmethod
-    def _streak(values: pd.Series) -> pd.Series:
-        groups = (~values.astype(bool)).cumsum()
-        return values.groupby(groups).cumsum().astype(int)
+HERE = Path(__file__).resolve().parent
+STUDY_SENSORS = pd.read_csv(HERE / "study_sensor_zones.csv")
 
-    def engineer_all_features(self, source: pd.DataFrame) -> pd.DataFrame:
-        """Return a feature table while preserving the upload's row order.
+# The training data stores the sine and cosine of the hour and month in a few
+# slightly different roundings, and the model splits between some of them.
+# Each hour and month therefore takes the value most common in the training
+# data (test error 0.500 degrees C; exact sine and cosine give 0.507).
+TIME_VALUES = json.loads((HERE / "time_feature_values.json").read_text())
 
-        Required columns are ``timestamp``, ``temperature`` (already converted
-        to Celsius), ``humidity``, ``latitude`` and ``longitude``. ``sensor_id``
-        is optional; coordinates identify a sensor when it is absent.
-        """
-        df = source.copy()
-        df["_row_order"] = np.arange(len(df))
-        df["timestamp"] = pd.to_datetime(df["timestamp"], errors="raise")
 
-        if "sensor_id" in df and df["sensor_id"].notna().any():
-            df["_sensor_key"] = df["sensor_id"].fillna("").astype(str)
-        else:
-            df["_sensor_key"] = (
-                df["latitude"].round(5).astype(str) + ":" + df["longitude"].round(5).astype(str)
-            )
+def nearest_study_zone(latitude, longitude):
+    """Climate zone and distance (km) of the nearest of the 92 study sensors."""
+    lat1 = np.radians(np.asarray(latitude, dtype=float))[:, None]
+    lon1 = np.radians(np.asarray(longitude, dtype=float))[:, None]
+    lat2 = np.radians(STUDY_SENSORS["latitude"].to_numpy())[None, :]
+    lon2 = np.radians(STUDY_SENSORS["longitude"].to_numpy())[None, :]
+    a = np.sin((lat2 - lat1) / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2
+    distance = 2 * 6371.0 * np.arcsin(np.sqrt(a))
+    nearest = distance.argmin(axis=1)
+    return STUDY_SENSORS["zone"].to_numpy()[nearest], distance[np.arange(len(nearest)), nearest]
 
-        df = df.sort_values(["_sensor_key", "timestamp", "_row_order"]).reset_index(drop=True)
-        gaps = df.groupby("_sensor_key", sort=False)["timestamp"].diff().dt.total_seconds().div(3600)
-        breaks = gaps.isna() | (gaps < 0.5) | (gaps > 1.5)
-        df["_segment"] = breaks.groupby(df["_sensor_key"]).cumsum().astype(int)
-        group_columns = ["_sensor_key", "_segment"]
-        grouped = df.groupby(group_columns, sort=False, group_keys=False)
 
-        timestamp = df["timestamp"]
-        df["year"] = timestamp.dt.year
-        df["month"] = timestamp.dt.month
-        df["day"] = timestamp.dt.dayofyear
-        df["hour"] = timestamp.dt.hour
-        df["day_of_month"] = timestamp.dt.day
-        df["hour_sin"] = np.sin(2 * np.pi * df["hour"] / 24)
-        df["hour_cos"] = np.cos(2 * np.pi * df["hour"] / 24)
-        df["month_sin"] = np.sin(2 * np.pi * (df["month"] - 1) / 12)
-        df["month_cos"] = np.cos(2 * np.pi * (df["month"] - 1) / 12)
+def build_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Return the model inputs for each row of ``df``.
 
-        df["sensor temperature"] = pd.to_numeric(df["temperature"], errors="coerce")
-        df["sensor_lat"] = pd.to_numeric(df["latitude"], errors="coerce")
-        df["sensor_lon"] = pd.to_numeric(df["longitude"], errors="coerce")
-        df["elevation_sensor"] = pd.to_numeric(df.get("elevation", np.nan), errors="coerce")
-        df["sensor_tcc"] = pd.to_numeric(
-            df.get("tree_canopy_cover", df.get("tcc", np.nan)), errors="coerce"
-        )
-        df["life"] = pd.to_numeric(df.get("life", np.nan), errors="coerce")
+    ``df`` needs: ``time_local`` (local standard time, no daylight saving),
+    ``temperature`` (degrees C), ``humidity`` (%), ``latitude``, ``longitude``,
+    ``elevation`` (m), ``tree_canopy_cover`` (%), ``life`` (days since the
+    sensor was deployed) and ``zone`` (Arid, Temperate or Continental).
+    The ERA5 columns are used when present.
+    """
+    time = pd.to_datetime(df["time_local"])
+    temp = df["temperature"].astype(float)
+    out = pd.DataFrame(index=df.index)
+    out["year"] = time.dt.year
+    out["day"] = time.dt.dayofyear
+    out["day_of_month"] = time.dt.day
+    for name in ("hour_sin", "hour_cos", "month_sin", "month_cos"):
+        key = (time.dt.hour if name.startswith("hour") else time.dt.month).astype(str)
+        out[name] = key.map(TIME_VALUES[name]).astype(float)
+    out["sensor temperature"] = temp
+    out["humidity"] = df["humidity"].astype(float)
+    out["sensor_lat"] = df["latitude"].astype(float)
+    out["sensor_lon"] = df["longitude"].astype(float)
+    out["elevation_sensor"] = df["elevation"].astype(float)
+    out["sensor_tcc"] = df["tree_canopy_cover"].astype(float)
+    out["life"] = df["life"].astype(float)
+    out["temp_humidity_product_sensor"] = temp * out["humidity"]
+    out["temp_life_interaction_sensor"] = temp * out["life"]
 
-        for name in ERA5_COLUMNS:
-            df[name] = pd.to_numeric(df.get(name, np.nan), errors="coerce")
+    is_hot = np.zeros(len(df), dtype=int)
+    is_cold = np.zeros(len(df), dtype=int)
+    zone = df["zone"].to_numpy()
+    for name, (cold_rule, hot_threshold) in ZONE_THRESHOLDS.items():
+        rows = zone == name
+        is_hot[rows] = (temp[rows] >= hot_threshold - TOL).astype(int)
+        is_cold[rows] = cold_rule(temp[rows]).astype(int)
+    out["is_hot"] = is_hot
+    out["is_cold"] = is_cold
 
-        df["humidity_squared"] = df["humidity"] ** 2
-        df["temp_squared_sensor"] = df["sensor temperature"] ** 2
-        df["temp_humidity_product_sensor"] = df["sensor temperature"] * df["humidity"]
-        df["temp_life_interaction_sensor"] = df["sensor temperature"] * df["life"]
-        df["dewpoint_sensor"] = self.calculate_dewpoint(df["sensor temperature"], df["humidity"])
-        df["dewpoint_depression_sensor"] = df["sensor temperature"] - df["dewpoint_sensor"]
-        df["vapor_pressure_deficit_sensor"] = self.calculate_vpd(
-            df["sensor temperature"], df["humidity"]
-        )
-        df["diurnal_radiation"] = df["ssrd"] * np.abs(np.sin(2 * np.pi * df["hour"] / 24))
-        df["polar_day_night"] = (
-            (df["sensor_lat"].abs() > 60)
-            & (
-                (df["month"].isin([6, 7, 8]) & (df["sensor_lat"] > 0))
-                | (df["month"].isin([12, 1, 2]) & (df["sensor_lat"] < 0))
-            )
-        ).astype(int)
-        df["wind_speed"] = np.sqrt(df["u10"] ** 2 + df["v10"] ** 2)
-        df["wind_direction"] = np.degrees(np.arctan2(df["v10"], df["u10"]))
-
-        for lag in range(1, 7):
-            df[f"sensor_temp_{lag}h_ago"] = grouped["sensor temperature"].shift(lag)
-        for lag in range(1, 4):
-            df[f"humidity_{lag}h_ago"] = grouped["humidity"].shift(lag)
-        df["ssrd_1h_ago"] = grouped["ssrd"].shift(1)
-        df["ssrd_2h_ago"] = grouped["ssrd"].shift(2)
-
-        df["temp_change_1h"] = df["sensor temperature"] - df["sensor_temp_1h_ago"]
-        df["temp_change_2h"] = df["sensor temperature"] - df["sensor_temp_2h_ago"]
-        df["temp_change_3h"] = df["sensor temperature"] - df["sensor_temp_3h_ago"]
-        df["temp_acceleration"] = df["temp_change_1h"] - grouped["temp_change_1h"].shift(1)
-
-        def rolling(column: str, window: int, operation: str) -> pd.Series:
-            series = grouped[column].rolling(window=window, min_periods=1)
-            result = getattr(series, operation)().reset_index(level=group_columns, drop=True)
-            return result.reindex(df.index)
-
-        for window in (3, 6, 12):
-            df[f"temp_ma_{window}h"] = rolling("sensor temperature", window, "mean")
-            df[f"temp_std_{window}h"] = rolling("sensor temperature", window, "std").fillna(0)
-        for window in (3, 6):
-            maximum = rolling("sensor temperature", window, "max")
-            minimum = rolling("sensor temperature", window, "min")
-            df[f"temp_range_{window}h"] = maximum - minimum
-            df[f"temp_trend_{window}h"] = rolling("temp_change_1h", window, "mean")
-        df["ssrd_sum_3h"] = rolling("ssrd", 3, "sum")
-        df["ssrd_sum_6h"] = rolling("ssrd", 6, "sum")
-        df["ssrd_change"] = df["ssrd"] - df["ssrd_1h_ago"]
-
-        df["is_hot"] = (df["sensor temperature"] > 30).astype(int)
-        df["is_cold"] = (df["sensor temperature"] < 10).astype(int)
-        df["hot_streak"] = grouped["is_hot"].transform(self._streak)
-        df["cold_streak"] = grouped["is_cold"].transform(self._streak)
-        df["_history_hours"] = grouped.cumcount()
-
-        return df.sort_values("_row_order").reset_index(drop=True)
+    if all(name in df for name in ERA5_COLUMNS):
+        out["ssrd"] = df["ssrd"].astype(float).clip(lower=0)
+        out["tp"] = df["tp"].astype(float).clip(lower=0)
+        out["strd"] = df["strd"].astype(float)
+        out["sshf"] = df["sshf"].astype(float).clip(*SSHF_LIMITS)
+        out["u10"] = df["u10"].astype(float)
+        out["v10"] = df["v10"].astype(float)
+        out["wind_speed"] = np.sqrt(out["u10"] ** 2 + out["v10"] ** 2)
+        out["wind_direction"] = (np.degrees(np.arctan2(out["v10"], out["u10"])) + 360) % 360
+    return out

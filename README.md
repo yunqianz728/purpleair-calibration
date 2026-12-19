@@ -66,36 +66,20 @@ python3 paper/analysis/make_table2.py          # Table 2, from the model records
 python3 paper/analysis/simple_baselines.py     # the linear baselines, from the dataset
 ```
 
-## Web app: not yet updated
+## Web app
 
-The [public web app](https://huggingface.co/spaces/yunqianz/purpleair-calibration) and the code
-in `app/` were built for release 2.0.0. The app still serves the three models of that release.
-They were trained on the dataset of earlier releases and have not been retrained. The accuracy
-published with them (0.78°C for the 63-feature model, 0.813°C and 1.149°C for the two sensor-only
-models) does not apply to the dataset of this release. Calibrated values from the app should not be used for analysis until the models
-have been retrained on the dataset of this release.
+The [web app](https://huggingface.co/spaces/yunqianz/purpleair-calibration) calibrates hourly
+PurpleAir readings with two models trained on the dataset of this release:
 
-The app accepts a CSV with a timestamp, temperature, humidity, latitude and longitude, lets you
-map the columns and choose the temperature unit, and returns calibrated values with the model
-used for every row:
+| Model | Error, study sensors | Error, sensors not used in training |
+|---|---|---|
+| With ERA5 weather data (the paper's national model) | 0.50 °C | 1.48 °C |
+| Without weather data | 0.57 °C | 1.65 °C |
 
-```csv
-timestamp,temperature,humidity,latitude,longitude,sensor_id
-2024-01-15 10:00:00,68.5,45.2,37.7749,-122.4194,example-001
-2024-01-15 11:00:00,72.3,43.8,37.7749,-122.4194,example-001
-```
-
-To run it locally:
-
-```bash
-git clone https://github.com/yunqianz728/purpleair-calibration.git
-cd purpleair-calibration/app
-python -m pip install -r requirements.txt
-streamlit run app.py
-```
-
-Open <http://localhost:8501>. Run the integration checks with `python test_calibration.py`.
-The [usage guide](docs/USAGE.md) and the [FAQ](docs/FAQ.md) describe the app as released in 2.0.0.
+Upload a CSV with time, temperature, humidity, latitude, longitude, elevation, tree canopy cover
+and sensor age (the paper's model also needs hourly ERA5 values), and download calibrated
+temperatures. [`app/README.md`](app/README.md) lists the columns and explains how to run the app
+yourself; the [usage guide](docs/USAGE.md) and the [FAQ](docs/FAQ.md) explain the rest.
 
 ## Repository map
 
@@ -109,14 +93,14 @@ paper/
   data/download_era5.py           Retrieval of the two ERA5 products from the CDS
   results/                        The results the manuscript reports
 app/
-  app.py                          Streamlit interface (release 2.0.0 models)
-  sample_data.csv                 Working upload example
-  test_calibration.py             Integration checks
-  train_deployment_models.py      Script that produced the app models
-  models/                         Three XGBoost models of release 2.0.0 + metadata
-  utils/feature_engineering.py    Sensor-isolated temporal features
-  utils/model_predictor.py        Model selection and provenance
-docs/                             Usage and FAQ for the app
+  app.py                          Streamlit interface
+  download_models.py              Downloads the two models from release v3.0.0
+  train_model_without_era5.py     Retrains the model without weather data
+  test_calibration.py             Checks, including six of the paper's predictions
+  sample_data.csv                 Example upload
+  models/model_metadata.json      Errors of the two models
+  utils/                          Model inputs, upload checks, model loading
+docs/                             Usage guide and FAQ for the app
 legacy/                           Superseded prototypes and release utilities
 ```
 

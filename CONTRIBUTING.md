@@ -27,6 +27,7 @@ cd purpleair-calibration/app
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+python download_models.py
 streamlit run app.py
 ```
 
@@ -39,7 +40,7 @@ Run the integration checks from the repository root:
 
 ```bash
 python app/test_calibration.py
-python -m py_compile app/app.py app/utils/feature_engineering.py app/utils/model_predictor.py
+python -m py_compile app/app.py app/utils/feature_engineering.py app/utils/model_predictor.py app/utils/pipeline.py
 ```
 
 Pull requests should keep both commands passing. New behavior should include a

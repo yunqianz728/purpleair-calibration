@@ -1,34 +1,32 @@
 {
-  "paper": {
-    "label": "Temporal-National (paper model)",
-    "features": 63,
-    "test_mae_c": 0.78,
-    "test_rmse_c": 1.089,
-    "test_r2": 0.9874,
-    "note": "Temporal-National configuration as released in v2.0.0, measured on the held-out 20% of the 797,744 observations (random_state=42); complete ERA5 inputs required. The manuscript reports a model of this configuration refit under the revised evaluation protocol."
+  "era5": {
+    "label": "With ERA5 weather data (paper model)",
+    "file": "model_with_era5.ubj",
+    "features": 26,
+    "mae_study_sensors_c": "0.50",
+    "mae_other_sensors_c": "1.48",
+    "source": "Spatial-National model of the paper (Table 2; sensors not used in training: Section 4.1)"
   },
-  "sensor_temporal": {
-    "label": "Sensor-only temporal",
-    "features": 49,
-    "test_mae_c": 0.813,
-    "test_rmse_c": 1.127,
-    "test_r2": 0.9865,
-    "n_train": 638195,
-    "n_test": 159549,
-    "note": "Deployment model trained for the web app; six prior hourly records recommended."
+  "no_era5": {
+    "label": "Without weather data",
+    "file": "model_without_era5.ubj",
+    "features": 18,
+    "mae_study_sensors_c": "0.57",
+    "mae_other_sensors_c": "1.65",
+    "source": "Same model without the eight ERA5 features (SI Section S7); sensors not used in training: computed for this app with the paper's 5-group method",
+    "folds_mae_c": [
+      "1.61",
+      "1.73",
+      "1.59",
+      "1.53",
+      "1.80"
+    ]
   },
-  "instant": {
-    "label": "Sensor-only instant",
-    "features": 24,
-    "test_mae_c": 1.149,
-    "test_rmse_c": 1.547,
-    "test_r2": 0.9746,
-    "n_train": 638195,
-    "n_test": 159549,
-    "note": "Warm-up model for isolated readings or the first six hours of a sequence."
-  },
-  "training_dataset": {
-    "observations": 797744,
-    "validation": "Fixed 80/20 random observation-level split (random_state=42)"
+  "uncalibrated_bias_c": 5.2,
+  "data": {
+    "records": 770252,
+    "sensors": 92,
+    "states": 30,
+    "period": "June 2022 to December 2024"
   }
 }

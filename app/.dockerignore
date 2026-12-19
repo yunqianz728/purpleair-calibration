@@ -3,5 +3,6 @@ __pycache__/
 .DS_Store
 .git/
 .streamlit/secrets.toml
-train_deployment_models.py
+train_model_without_era5.py
+Dockerfile.huggingface
 

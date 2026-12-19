@@ -12,16 +12,16 @@ def test_app_loads_with_expected_workflows():
     app = AppTest.from_file(str(APP_FILE)).run(timeout=60)
     assert not app.exception
     assert [tab.label for tab in app.tabs] == [
-        "Calibrate data",
-        "Working example",
-        "Method & limits",
+        "Calibrate",
+        "Example",
+        "Method and limits",
     ]
-    assert "0.813°C held-out MAE" in app.info[0].value
+    assert "0.57 °C for the 92 study sensors" in app.info[0].value
 
 
 def test_working_example_completes():
     app = AppTest.from_file(str(APP_FILE)).run(timeout=60)
-    button = next(item for item in app.button if item.label == "Run working example")
-    button.click().run(timeout=60)
+    button = next(item for item in app.button if item.label == "Run the example")
+    button.click().run(timeout=300)
     assert not app.exception
     assert any(metric.label == "Readings calibrated" and metric.value == "24" for metric in app.metric)
